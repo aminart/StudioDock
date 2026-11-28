@@ -4,6 +4,8 @@ Format : [Keep a Changelog](https://keepachangelog.com/fr/1.1.0/) ; numéros : [
 
 ## [Non publié]
 
+## [0.8.3] — 2026-11-28
+
 ### Sécurité
 
 - L'API locale refuse les commandes envoyées par un autre site ouvert dans le navigateur : une page piégée pouvait
