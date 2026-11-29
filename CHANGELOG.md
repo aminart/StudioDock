@@ -4,6 +4,8 @@ Format : [Keep a Changelog](https://keepachangelog.com/fr/1.1.0/) ; numéros : [
 
 ## [Non publié]
 
+## [0.8.4] — 2026-11-29
+
 ### Corrigé
 
 - Mac : une app web livrée en application Mac (`DocAnalyser.app`) est trouvée et lancée, qu'elle soit déposée dans
