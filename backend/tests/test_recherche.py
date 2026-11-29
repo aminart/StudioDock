@@ -69,3 +69,42 @@ def test_application_mac(maison, monkeypatch):
     app = AppEntry(id="mapline", name="Mapline", kind="native", exe="Mapline", path=".")
     trouvee = trouver_native(app)
     assert trouvee.chemin.name == "Mapline.app" and trouvee.version == "1.3.1" and trouvee.processus == "mapline"
+
+
+def _bundle(dossier, nom, executable, version):
+    import plistlib
+
+    contenu = dossier / nom / "Contents"
+    (contenu / "MacOS").mkdir(parents=True)
+    (contenu / "Info.plist").write_bytes(plistlib.dumps({"CFBundleShortVersionString": version,
+                                                         "CFBundleExecutable": executable}))
+    (contenu / "MacOS" / executable).write_text("")
+    return contenu / "MacOS" / executable
+
+
+def test_app_web_livree_en_application_mac(maison, monkeypatch):
+    from app import recherche
+
+    applications = maison / "Applications"
+    applications.mkdir()
+    monkeypatch.setattr(recherche, "IS_MAC", True)
+    monkeypatch.setattr(recherche, "dossiers_applications", lambda: [applications])
+    app = AppEntry(id="docanalyser", name="DocAnalyser", exe="DocAnalyser", port=8020)
+    assert trouver_web(app) is None
+    programme = _bundle(applications, "DocAnalyser.app", "DocAnalyser", "1.4.0")
+    trouvee = trouver_web(app)
+    assert trouvee.chemin == programme and trouvee.version == "1.4.0" and trouvee.processus == "DocAnalyser"
+    # Déposée dans apps/<id>/, elle passe avant celle d'Applications
+    locale = _bundle(maison / "apps" / "docanalyser", "DocAnalyser.app", "DocAnalyser", "1.5.0")
+    assert trouver_web(app).chemin == locale
+
+
+def test_alias_finder_ignore(maison, monkeypatch):
+    from app import recherche
+
+    monkeypatch.setattr(recherche, "IS_MAC", True)
+    monkeypatch.setattr(recherche, "dossiers_applications", lambda: [])
+    dossier = maison / "apps" / "docanalyser"
+    dossier.mkdir(parents=True)
+    (dossier / "DocAnalyser").write_bytes(b"book\x00\x00\x00\x00mark\x00\x00\x00\x00")  # alias Finder
+    assert trouver_web(AppEntry(id="docanalyser", name="DocAnalyser", exe="DocAnalyser", port=8020)) is None

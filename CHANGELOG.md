@@ -4,6 +4,12 @@ Format : [Keep a Changelog](https://keepachangelog.com/fr/1.1.0/) ; numéros : [
 
 ## [Non publié]
 
+### Corrigé
+
+- Mac : une app web livrée en application Mac (`DocAnalyser.app`) est trouvée et lancée, qu'elle soit déposée dans
+  `apps/<id>/` ou installée dans Applications. Un alias Finder déposé à la place du programme est ignoré : il
+  provoquait l'erreur « errno 8 » au lancement.
+
 ## [0.8.3] — 2026-11-28
 
 ### Sécurité

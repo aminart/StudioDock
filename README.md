@@ -144,8 +144,8 @@ prendre : menu Pomme > « À propos de ce Mac », ligne « Processeur » (Intel)
 
 Sur Mac, le dossier de Studio Dock (`apps.json`, `apps/`, `icons/`) est `~/Library/Application Support/StudioDock`
 (bouton « Dossier de Studio Dock » en bas de la fenêtre) et les journaux sont dans `~/Library/Logs/StudioDock`.
-Les apps web y attendent leur version Mac (`apps/specgen/SpecGenerator-1.1.0`, sans `.exe`), qui n'est pas encore
-fabriquée ; les applications Mac installées (Mapline) sont retrouvées dans Applications.
+Les apps web y attendent leur version Mac (`apps/specgen/SpecGenerator-1.1.0`, sans `.exe`), ou leur application Mac
+(`DocAnalyser.app`, dans `apps/<id>/` ou dans Applications ; un alias Finder ne suffit pas) ; les applications Mac installées (Mapline) sont retrouvées dans Applications.
 
 ## Ce que fait Studio Dock
 
