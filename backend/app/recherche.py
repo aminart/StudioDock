@@ -38,6 +38,17 @@ def _nom_sans_extension(f: Path) -> str:
     return f.name
 
 
+ALIAS_FINDER = b"book\x00\x00\x00\x00mark"  # début d'un alias Finder : un raccourci, pas un programme
+
+
+def _est_alias_finder(f: Path) -> bool:
+    try:
+        with open(f, "rb") as entree:
+            return entree.read(len(ALIAS_FINDER)) == ALIAS_FINDER
+    except OSError:
+        return False
+
+
 def _est_programme(f: Path) -> bool:
     if not f.is_file():
         return False
@@ -48,8 +59,9 @@ def _est_programme(f: Path) -> bool:
         return suffixe == ".exe"
     if suffixe == ".exe":
         return False
-    # Mac / Linux : binaire sans extension (un suffixe purement numérique vient du numéro de version)
-    return suffixe == "" or suffixe[1:].isdigit()
+    # Mac / Linux : binaire sans extension (un suffixe purement numérique vient du numéro de version) ;
+    # un alias Finder n'est pas exécutable (errno 8) : l'app qu'il désigne est cherchée à part (_app_mac_web)
+    return (suffixe == "" or suffixe[1:].isdigit()) and not _est_alias_finder(f)
 
 
 def _cle_version(version: str | None) -> tuple[int, ...]:
@@ -108,9 +120,32 @@ def trouver_web(app: AppEntry) -> Trouvee | None:
         if cible.is_file():
             return Trouvee(cible, _version_de(cible))
         return _plus_recent(_candidats(cible, app.exe))
-    for dossier in (home_dir() / "apps" / app.id, home_dir() / "apps" / app.exe, home_dir()):
+    dossiers = (home_dir() / "apps" / app.id, home_dir() / "apps" / app.exe, home_dir())
+    for dossier in dossiers:
         if trouvee := _plus_recent(_candidats(dossier, app.exe)):
             return trouvee
+    if IS_MAC:
+        return _app_mac_web(app, list(dossiers[:2]) + dossiers_applications())
+    return None
+
+
+def dossiers_applications() -> list[Path]:
+    return [Path("/Applications"), Path.home() / "Applications"]
+
+
+def _app_mac_web(app: AppEntry, dossiers: list[Path]) -> Trouvee | None:
+    """App web livrée en application Mac (DocAnalyser.app) : déposée dans apps/<id>/ ou installée dans
+    Applications. On lance directement son programme (Contents/MacOS/…), pour lui passer --port et la suivre."""
+    noms = {f"{app.exe}.app".lower(), f"{app.name}.app".lower()}
+    for dossier in dossiers:
+        try:
+            bundles = [f for f in dossier.iterdir() if f.suffix == ".app" and f.name.lower() in noms and f.is_dir()]
+        except OSError:
+            continue
+        for bundle in bundles:
+            infos = _bundle_mac(bundle)
+            if infos and infos.processus and (programme := bundle / "Contents" / "MacOS" / infos.processus).is_file():
+                return Trouvee(programme, infos.version, infos.processus)
     return None
 
 
