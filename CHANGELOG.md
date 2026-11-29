@@ -4,6 +4,11 @@ Format : [Keep a Changelog](https://keepachangelog.com/fr/1.1.0/) ; numéros : [
 
 ## [Non publié]
 
+### Corrigé
+
+- « Ouvrir » (et « Afficher ») montre que ça charge : le bouton passe à « Ouverture… » avec un indicateur et ne se
+  reclique pas pendant que le navigateur apparaît. Les clics répétés n'ouvrent plus un onglet de plus chacun.
+
 ## [0.8.4] — 2026-11-29
 
 ### Corrigé
