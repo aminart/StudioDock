@@ -4,6 +4,8 @@ Format : [Keep a Changelog](https://keepachangelog.com/fr/1.1.0/) ; numéros : [
 
 ## [Non publié]
 
+## [0.8.5] — 2026-11-29
+
 ### Corrigé
 
 - « Ouvrir » (et « Afficher ») montre que ça charge : le bouton passe à « Ouverture… » avec un indicateur et ne se
