@@ -154,6 +154,8 @@ export const PlatformContext = React.createContext<'windows' | 'mac' | 'linux'>(
 export const TeamContext = React.createContext<boolean>(false);
 /** Ce poste tient le catalogue de l'équipe : l'onglet « Préparer pour l'équipe » s'affiche dans les Réglages. */
 export const AdminContext = React.createContext<boolean>(false);
+/** Apps dont l'ouverture vient d'être demandée : le navigateur ou la fenêtre peut mettre quelques secondes à apparaître. */
+export const OpeningContext = React.createContext<Set<string>>(new Set());
 
 export const AppIcon: React.FC<{ app: DockApp; size: number }> = ({ app, size }) => {
   const logo = app.icon.style === 'logo';
@@ -338,6 +340,7 @@ export const WaitingActions: React.FC<{ app: DockApp; actions: Actions; wide?: b
 
 export const AppActions: React.FC<{ app: DockApp; actions: Actions; pending: boolean; wide?: boolean }> = ({ app, actions, pending, wide }) => {
   const team = React.useContext(TeamContext);
+  const opening = React.useContext(OpeningContext).has(app.id);
   const fill = wide ? 'min-w-[170px]' : 'min-w-0 flex-1';
   if (app.waiting && app.progress === null) return <WaitingActions app={app} actions={actions} wide={wide} />;
   if (app.progress !== null) {
@@ -357,8 +360,10 @@ export const AppActions: React.FC<{ app: DockApp; actions: Actions; pending: boo
   if (app.state === 'on' && inBrowser(app)) {
     return (
       <div className={`flex gap-2 ${wide ? '' : 'min-w-0 flex-1'}`}>
-        <button type="button" onClick={() => actions.open(app)} className={btnInk} aria-label={`Ouvrir ${app.name} dans le navigateur`}>
-          <IconExternal /> Ouvrir
+        <button type="button" onClick={() => actions.open(app)} disabled={opening} aria-busy={opening}
+          className={`${btnInk} disabled:cursor-default disabled:opacity-60 disabled:hover:bg-primary`}
+          aria-label={opening ? `Ouverture de ${app.name} dans le navigateur` : `Ouvrir ${app.name} dans le navigateur`}>
+          {opening ? <><IconSpinner /> Ouverture…</> : <><IconExternal /> Ouvrir</>}
         </button>
         <button type="button" onClick={() => actions.stop(app)} aria-label={`Arrêter ${app.name}`}
           className={`${btnGhost} ${wide ? 'flex-1' : 'shrink-0 px-3.5'}`}>
@@ -369,8 +374,9 @@ export const AppActions: React.FC<{ app: DockApp; actions: Actions; pending: boo
   }
   if (app.state === 'on') {
     return (
-      <button type="button" onClick={() => actions.open(app)} className={`${btnInk} ${fill} flex-none`} aria-label={`Afficher la fenêtre de ${app.name}`}>
-        <IconWindow /> Afficher
+      <button type="button" onClick={() => actions.open(app)} disabled={opening} aria-busy={opening}
+        className={`${btnInk} ${fill} flex-none disabled:cursor-default disabled:opacity-60 disabled:hover:bg-primary`} aria-label={`Afficher la fenêtre de ${app.name}`}>
+        {opening ? <><IconSpinner /> Ouverture…</> : <><IconWindow /> Afficher</>}
       </button>
     );
   }

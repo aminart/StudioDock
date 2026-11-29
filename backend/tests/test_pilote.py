@@ -48,6 +48,26 @@ def test_cycle_complet_d_une_app_web(client, maison):
     assert client.post("/api/apps/demo/stop").json()["state"] == "off"
 
 
+def test_clics_repetes_sur_ouvrir_un_seul_onglet(client, maison, monkeypatch):
+    """Le navigateur met du temps à apparaître : recliquer sur Ouvrir n'ouvre pas un onglet de plus à chaque fois."""
+    from app import pilote as module
+
+    port = port_libre()
+    _catalogue(maison, port)
+    deposer(maison, "demo", "Demo-1.0.0.py")
+    client.post("/api/apps/demo/launch")
+    _attendre(client, "demo", {"on"})
+
+    for _ in range(3):
+        assert client.post("/api/apps/demo/open").json()["ok"]
+    assert client.ouverts == [f"http://127.0.0.1:{port}"]
+
+    monkeypatch.setattr(module, "DELAI_OUVERTURE", 0)  # plus tard : un nouveau clic rouvre bien l'app
+    assert client.post("/api/apps/demo/open").json()["ok"]
+    assert len(client.ouverts) == 2
+    client.post("/api/apps/demo/stop")
+
+
 def test_port_pris_par_une_autre_application(client, maison):
     with socket.socket() as occupant:
         occupant.bind(("127.0.0.1", 0))

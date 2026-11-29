@@ -33,6 +33,7 @@ HOTE = "127.0.0.1"
 DELAI_DEMARRAGE = 120  # secondes : premier lancement d'un exe empaqueté parfois lent (antivirus)
 DELAI_SANTE = 2.0  # secondes : une app occupée (génération, analyse) peut répondre lentement à /health
 DELAI_NATIVE = 15
+DELAI_OUVERTURE = 4.0  # secondes : clics répétés sur « Ouvrir » ignorés pendant que le navigateur apparaît
 
 
 class ErreurAction(Exception):
@@ -108,6 +109,7 @@ class Pilote:
         self._erreurs: dict[str, ErreurAction] = {}
         self._natives_demarrees: dict[str, float] = {}
         self._ports_detectes: dict[str, int] = {}  # app web externe : dernier port détecté (Ouvrir, arrêt)
+        self._ouvertures: dict[str, float] = {}  # dernière ouverture demandée (clics répétés sur Ouvrir)
 
     # --- Suivi ---------------------------------------------------------------------------------------
 
@@ -388,6 +390,21 @@ class Pilote:
             _arreter_arbre(pid)
 
     def ouvrir(self, app: AppEntry) -> None:
+        # Le navigateur peut mettre plusieurs secondes à apparaître : les clics répétés pendant ce temps
+        # n'ouvrent pas un onglet de plus chacun
+        maintenant = time.monotonic()
+        with self._verrou:
+            if maintenant - self._ouvertures.get(app.id, -DELAI_OUVERTURE) < DELAI_OUVERTURE:
+                return
+            self._ouvertures[app.id] = maintenant
+        try:
+            self._ouvrir(app)
+        except ErreurAction:
+            with self._verrou:
+                self._ouvertures.pop(app.id, None)  # rien n'a été ouvert : un nouveau clic doit réessayer
+            raise
+
+    def _ouvrir(self, app: AppEntry) -> None:
         if app.kind == "web":
             winapi.ouvrir(f"http://{HOTE}:{app.port}")
             return

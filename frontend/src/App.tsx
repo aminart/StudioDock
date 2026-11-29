@@ -8,7 +8,10 @@ import { Tour } from './tour';
 import { useConfirm } from './dialog';
 import { Welcome } from './welcome';
 import type { DockApp, DockState } from './types';
-import { Actions, AdminContext, Header, IconAlert, IconDownload, PlatformContext, TeamContext } from './ui';
+import { Actions, AdminContext, Header, IconAlert, IconDownload, OpeningContext, PlatformContext, TeamContext } from './ui';
+
+/** Durée de l'état « Ouverture… » : le temps qu'il faut d'habitude au navigateur pour apparaître. */
+const OUVERTURE_MS = 4000;
 
 const useRoute = (): string => {
   const [hash, setHash] = React.useState(window.location.hash);
@@ -28,6 +31,9 @@ export const App: React.FC = () => {
   const [offline, setOffline] = React.useState(false);
   const [pending, setPending] = React.useState<Set<string>>(new Set());
   const [toast, setToast] = React.useState<string | null>(null);
+  // Ouvrir : la demande répond tout de suite, mais le navigateur peut mettre plusieurs secondes à apparaître.
+  // Le bouton montre que ça charge pendant ce temps, pour qu'on ne reclique pas (un onglet de plus à chaque clic).
+  const [opening, setOpening] = React.useState<Set<string>>(new Set());
   const route = useRoute();
 
   const refresh = React.useCallback(async () => {
@@ -119,7 +125,12 @@ export const App: React.FC = () => {
       const ok = await ask({ title: `Arrêter ${app.name} ?`, text: <p className="m-0">{interrompu(app)}</p>, confirm: 'Arrêter', danger: app.busy });
       if (ok) run(app, () => api.stop(app.id));
     },
-    open: (app) => run(null, () => api.open(app.id)),
+    open: (app) => {
+      if (opening.has(app.id)) return;
+      setOpening((o) => new Set(o).add(app.id));
+      const fini = () => setOpening((o) => { const n = new Set(o); n.delete(app.id); return n; });
+      run(null, () => api.open(app.id)).then(() => window.setTimeout(fini, OUVERTURE_MS));
+    },
     dismiss: (app) => run(null, () => api.dismiss(app.id)),
     folder: (app) => run(null, () => api.folder(app.id)),
     logs: report,
@@ -179,6 +190,7 @@ export const App: React.FC = () => {
     <PlatformContext.Provider value={state?.platform ?? 'windows'}>
     <TeamContext.Provider value={team}>
     <AdminContext.Provider value={!!state?.catalogueAdmin}>
+    <OpeningContext.Provider value={opening}>
     <div className="flex min-h-screen flex-col bg-bg font-sans text-[15px] leading-normal text-ink-body">
       <Header settings={settingsRoute || iaRoute || prepareRoute} />
       <main className="mx-auto box-border flex w-full max-w-[1200px] flex-grow flex-col gap-6 px-6 pb-8 pt-10">
@@ -276,6 +288,7 @@ export const App: React.FC = () => {
         </div>
       )}
     </div>
+    </OpeningContext.Provider>
     </AdminContext.Provider>
     </TeamContext.Provider>
     </PlatformContext.Provider>
