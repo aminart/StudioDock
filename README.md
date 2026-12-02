@@ -308,9 +308,15 @@ Structure : `backend/app/catalogue.py` (apps.json), `recherche.py` (trouver les 
 
 Le numéro de version vit dans le fichier `VERSION`, l'historique dans `CHANGELOG.md`.
 
-1. `python scripts/bump_version.py patch|minor|major` (ou un numéro `X.Y.Z`) : met à jour `VERSION`, `frontend/package.json`
-   et date la section « Non publié » du CHANGELOG.
-2. Committer et fusionner sur `main`.
-3. Créer la release GitHub avec le tag **`vX.Y.Z`** (exactement `v` + la version) : quelques minutes plus tard, le
-   workflow « Build Windows exe » y joint `StudioDock-X.Y.Z.exe` et `StudioDock-X.Y.Z-windows.zip`, et le workflow
-   « Build Mac app » `StudioDock-X.Y.Z-mac-intel.zip` et `StudioDock-X.Y.Z-mac-apple.zip`.
+Les PR de travail ne changent pas la version : leurs changements s'ajoutent à la section « Non publié » du
+CHANGELOG. Pour publier :
+
+1. Une PR « Version X.Y.Z » : `python scripts/bump_version.py patch|minor|major` (ou un numéro `X.Y.Z`) met à jour
+   `VERSION`, `frontend/package.json` et date la section « Non publié » du CHANGELOG.
+2. La fusionner sur `main` : c'est tout. Le workflow « Release » crée le tag **`vX.Y.Z`** et la release, avec les
+   notes de la section du CHANGELOG, puis y joint `StudioDock-X.Y.Z.exe`, `StudioDock-X.Y.Z-windows.zip`,
+   `StudioDock-X.Y.Z-mac-intel.zip` et `StudioDock-X.Y.Z-mac-apple.zip` (une vingtaine de minutes).
+
+Ne pas créer le tag ni la release à la main : le workflow le fait, et un tag posé avant la fusion pointerait sur
+l'ancienne version. En secours (workflow échoué, release supprimée) : onglet Actions › Release › *Run workflow*
+publie la version de `main` si elle ne l'est pas déjà.
