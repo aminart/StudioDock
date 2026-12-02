@@ -4,6 +4,12 @@ Format : [Keep a Changelog](https://keepachangelog.com/fr/1.1.0/) ; numéros : [
 
 ## [Non publié]
 
+### Modifié
+
+- Publication automatique : fusionner sur `main` une PR qui change de version (`scripts/bump_version.py`) crée le
+  tag, la release (notes tirées du CHANGELOG) et y joint l'exe Windows et les zips Mac. Les autres PR ne publient
+  rien. Plus de tag ni de release à créer à la main.
+
 ## [0.8.5] — 2026-11-29
 
 ### Corrigé
