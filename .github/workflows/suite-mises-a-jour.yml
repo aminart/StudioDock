@@ -85,7 +85,7 @@ jobs:
             echo "Rien de nouveau."
             exit 0
           fi
-          printf "$changements" > changements.md
+          printf "%b" "$changements" > changements.md
           echo "nouveau=1" >> "$GITHUB_OUTPUT"
 
       - name: Noter dans le CHANGELOG
