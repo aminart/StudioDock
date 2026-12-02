@@ -4,6 +4,13 @@ Format : [Keep a Changelog](https://keepachangelog.com/fr/1.1.0/) ; numéros : [
 
 ## [Non publié]
 
+### Ajouté
+
+- Contrat partagé : `contrat/` devient le paquet `studiodock-contrat` (module `studiodock_ia`), installé par les apps
+  depuis GitHub au lieu d'en garder une copie.
+- Workflow « Mises à jour de la suite » : chaque jour, passe à la dernière version de Night Navy (et, dans les apps,
+  du contrat) et ouvre une PR, tests passés. Logique commune à toutes les apps : `suite-mises-a-jour.yml`.
+
 ### Modifié
 
 - Publication automatique : fusionner sur `main` une PR qui change de version (`scripts/bump_version.py`) crée le

@@ -241,8 +241,17 @@ Fichiers, dans `%LOCALAPPDATA%\StudioDock\ia` (Mac : `~/Library/Application Supp
 `connexions.json` (format 1) et `certificats/<id>.crt`. Studio Dock donne ce dossier aux apps qu'il lance
 (variable `STUDIODOCK_IA`) ; une app lancée seule le trouve au même endroit.
 
-**Côté app** : copier [`contrat/studiodock_ia.py`](contrat/studiodock_ia.py) (bibliothèque standard seulement) et
-l'utiliser à la place de ses propres réglages quand Studio Dock fournit une connexion :
+**Côté app** : installer le paquet partagé **`studiodock-contrat`** ([`contrat/`](contrat/), module
+`studiodock_ia`, bibliothèque standard seulement), épinglé sur le dernier commit de `contrat/`, dans son
+`requirements.txt` :
+
+```
+studiodock-contrat @ https://github.com/aminart/StudioDock/archive/<commit>.zip#subdirectory=contrat
+```
+
+Pas de copie dans l'app : son workflow « Mises à jour de la suite » passe chaque jour au dernier état du contrat
+(et à la dernière version de Night Navy) et ouvre une PR, tests passés. Puis, dans l'app, l'utiliser à la place de
+ses propres réglages quand Studio Dock fournit une connexion :
 
 ```python
 import studiodock_ia
