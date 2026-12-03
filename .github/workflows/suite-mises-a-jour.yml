@@ -1,0 +1,153 @@
+name: Mises à jour de la suite (partagé)
+
+# Workflow commun aux apps de la suite, appelé par leur workflow « Mises à jour de la suite » (chaque jour) :
+# - Night Navy : passe à la dernière release du design system (aminart/Design-system-) ;
+# - contrat de Studio Dock (paquet studiodock-contrat, module studiodock_ia) : passe au dernier état de
+#   StudioDock/contrat sur main.
+# S'il y a du nouveau : met à jour le CHANGELOG (« Non publié »), lance les tests et la compilation de l'interface,
+# puis ouvre (ou met à jour) la PR « Mises à jour de la suite ». Pas de changement de version : c'est une PR de travail.
+#
+# Une PR ouverte par GitHub Actions ne relance pas les tests : ils tournent ici, avant. Le dépôt doit autoriser
+# GitHub Actions à créer des PR (Settings › Actions › General › « Allow GitHub Actions to create and approve pull
+# requests »).
+
+on:
+  workflow_call:
+    inputs:
+      interface:
+        description: Dossier de l'interface (package.json qui dépend de night-navy)
+        type: string
+        required: true
+      python:
+        description: Dossier où lancer pip install -r requirements-dev.txt et pytest
+        type: string
+        required: true
+      requirements:
+        description: Fichier requirements qui épingle studiodock-contrat (vide si l'app ne l'utilise pas)
+        type: string
+        default: ""
+      changelog:
+        description: Chemin du CHANGELOG.md
+        type: string
+        default: CHANGELOG.md
+      fichiers-compiles:
+        description: Interface compilée gardée dans le dépôt, à committer (ex. web/dist), sinon vide
+        type: string
+        default: ""
+
+permissions:
+  contents: write
+  pull-requests: write
+
+jobs:
+  mises-a-jour:
+    runs-on: ubuntu-latest
+    env:
+      GH_TOKEN: ${{ github.token }}
+      BRANCHE: suite/mises-a-jour
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.11"
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: "20"
+
+      - name: Chercher les nouveautés
+        id: nouveautes
+        run: |
+          changements=""
+          paquet="${{ inputs.interface }}/package.json"
+          actuel="$(grep -o 'Design-system-#v[0-9.]*' "$paquet" | head -1 | sed 's/.*#v//')"
+          dernier="$(gh api repos/aminart/Design-system-/releases/latest --jq .tag_name | sed 's/^v//')"
+          echo "Night Navy : $actuel → $dernier"
+          if [ -n "$dernier" ] && [ "$actuel" != "$dernier" ]; then
+            sed -i "s/Design-system-#v$actuel/Design-system-#v$dernier/" "$paquet"
+            (cd "${{ inputs.interface }}" && npm install --package-lock-only --no-audit --no-fund)
+            changements="${changements}- Design system Night Navy $dernier (au lieu de $actuel).\n"
+            echo "night_navy=$dernier" >> "$GITHUB_OUTPUT"
+          fi
+          if [ -n "${{ inputs.requirements }}" ]; then
+            req="${{ inputs.requirements }}"
+            actuel="$(grep -o 'StudioDock/archive/[0-9a-f]*\.zip' "$req" | sed 's#.*/##; s#\.zip##')"
+            dernier="$(gh api 'repos/aminart/StudioDock/commits?path=contrat&sha=main&per_page=1' --jq '.[0].sha')"
+            echo "Contrat de Studio Dock : ${actuel:0:7} → ${dernier:0:7}"
+            if [ -n "$dernier" ] && [ "$actuel" != "$dernier" ]; then
+              sed -i "s#StudioDock/archive/$actuel\.zip#StudioDock/archive/$dernier.zip#" "$req"
+              version="$(curl -sfL "https://raw.githubusercontent.com/aminart/StudioDock/$dernier/contrat/pyproject.toml" | sed -n 's/^version = "\(.*\)"/\1/p')"
+              changements="${changements}- Contrat de Studio Dock (studiodock-contrat ${version:-à jour}, module studiodock_ia).\n"
+            fi
+          fi
+          if [ -z "$changements" ]; then
+            echo "Rien de nouveau."
+            exit 0
+          fi
+          printf "%b" "$changements" > changements.md
+          echo "nouveau=1" >> "$GITHUB_OUTPUT"
+
+      - name: Noter dans le CHANGELOG
+        if: steps.nouveautes.outputs.nouveau == '1'
+        run: |
+          python - "${{ inputs.changelog }}" changements.md <<'PY'
+          import sys
+          from pathlib import Path
+          journal, lignes = Path(sys.argv[1]), Path(sys.argv[2]).read_text(encoding="utf-8").strip()
+          texte = journal.read_text(encoding="utf-8")
+          debut = texte.index("## [Non publié]")
+          fin = texte.find("\n## [", debut + 1)
+          fin = len(texte) if fin < 0 else fin + 1
+          section = texte[debut:fin]
+          if "### Modifié\n\n" in section:
+              section = section.replace("### Modifié\n\n", "### Modifié\n\n" + lignes + "\n", 1)
+          else:
+              section = section.rstrip("\n") + "\n\n### Modifié\n\n" + lignes + "\n\n"
+          journal.write_text(texte[:debut] + section + texte[fin:], encoding="utf-8")
+          PY
+          git diff --stat
+
+      - name: Tests
+        if: steps.nouveautes.outputs.nouveau == '1'
+        working-directory: ${{ inputs.python }}
+        run: |
+          pip install -r requirements-dev.txt
+          python -m pytest -q
+
+      - name: Interface
+        if: steps.nouveautes.outputs.nouveau == '1'
+        working-directory: ${{ inputs.interface }}
+        run: |
+          npm ci
+          npx tsc --noEmit -p .
+          npm test --if-present
+          npm run build
+
+      - name: Ouvrir la PR
+        if: steps.nouveautes.outputs.nouveau == '1'
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git checkout -B "$BRANCHE"
+          git add -A "${{ inputs.interface }}/package.json" "${{ inputs.interface }}/package-lock.json" "${{ inputs.changelog }}"
+          [ -n "${{ inputs.requirements }}" ] && git add "${{ inputs.requirements }}"
+          [ -n "${{ inputs.fichiers-compiles }}" ] && git add -A "${{ inputs.fichiers-compiles }}"
+          titre="Mises à jour de la suite"
+          {
+            echo "Mise à jour automatique des éléments communs à la suite Studio Dock :"
+            echo
+            cat changements.md
+            echo
+            echo "Tests et compilation de l'interface passés avant l'ouverture de cette PR. Pas de changement de version."
+          } > corps.md
+          git commit -q -m "$titre" -m "$(cat changements.md)"
+          git push -f origin "$BRANCHE"
+          if [ -z "$(gh pr list --head "$BRANCHE" --state open --json number --jq '.[0].number')" ]; then
+            gh pr create --base main --head "$BRANCHE" --title "$titre" --body-file corps.md || {
+              echo "::error::PR impossible à créer : autoriser GitHub Actions à créer des PR (Settings › Actions › General)."
+              exit 1
+            }
+          else
+            gh pr edit "$BRANCHE" --body-file corps.md
+          fi

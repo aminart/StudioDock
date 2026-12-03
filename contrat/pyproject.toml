@@ -1,0 +1,15 @@
+# Paquet « studiodock-contrat » : le module studiodock_ia, partagé par toutes les apps de la suite.
+# Les apps l'installent depuis GitHub (voir contrat/README.md) au lieu d'en garder une copie.
+[build-system]
+requires = ["setuptools>=61"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "studiodock-contrat"
+version = "1.1.0"
+description = "Lecture des modèles d'IA réglés dans Studio Dock (connexions, transcription, intervenants)."
+requires-python = ">=3.10"
+dependencies = []
+
+[tool.setuptools]
+py-modules = ["studiodock_ia"]

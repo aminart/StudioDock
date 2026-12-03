@@ -1,7 +1,8 @@
 """Modèles d'IA réglés dans Studio Dock (Réglages › Modèles d'IA), en lecture seule.
 
-Fichier identique dans chaque app de la suite (copie de StudioDock/contrat/studiodock_ia.py) : ne pas le
-modifier ici, mais dans Studio Dock, puis recopier. Aucune dépendance en dehors de la bibliothèque standard.
+Paquet « studiodock-contrat », installé dans chaque app de la suite depuis StudioDock/contrat (voir README de
+Studio Dock) : le modifier ici seulement ; les apps reçoivent la mise à jour par leur PR automatique « Mises à jour
+de la suite ». Changer aussi la version dans contrat/pyproject.toml. Aucune dépendance hors bibliothèque standard.
 
 Studio Dock enregistre ses connexions dans le dossier « ia » (format 1) :
     connexions.json   {"format": 1, "connections": [...], "default": {"connection", "model"} | null,

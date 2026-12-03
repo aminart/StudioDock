@@ -9,3 +9,7 @@ dist/
 local/
 *.log
 *.tsbuildinfo
+
+# Paquet du contrat installé en local
+contrat/*.egg-info/
+contrat/build/

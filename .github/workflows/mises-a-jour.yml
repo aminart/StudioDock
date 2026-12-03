@@ -1,0 +1,20 @@
+name: Mises à jour de la suite
+
+# Chaque jour : nouvelle version de Night Navy ? Si oui, PR « Mises à jour de la suite » (tests passés, sans
+# changement de version). Logique commune à toutes les apps : suite-mises-a-jour.yml.
+
+on:
+  schedule:
+    - cron: "23 4 * * *"
+  workflow_dispatch:
+
+permissions:
+  contents: write
+  pull-requests: write
+
+jobs:
+  suite:
+    uses: ./.github/workflows/suite-mises-a-jour.yml
+    with:
+      interface: frontend
+      python: backend
