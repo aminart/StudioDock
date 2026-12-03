@@ -10,6 +10,12 @@
   publie tout seul le tag, la release et les exécutables (workflow `.github/workflows/release.yml`).
 - Ne jamais créer de tag ni de release à la main, ni donner de lien de release préremplie : le workflow s'en charge.
 
+## Contrat partagé
+
+- `contrat/studiodock_ia.py` est le paquet `studiodock-contrat`, installé par toutes les apps. Le garder compatible
+  (les apps lisent des fichiers écrits par Studio Dock) et changer sa version dans `contrat/pyproject.toml`.
+- `.github/workflows/suite-mises-a-jour.yml` est appelé par les autres dépôts : le modifier avec précaution.
+
 ## PR
 
 - Une PR par sujet, directement vers `main`, jamais empilée sur une autre. Ajouter des commits à une PR encore
