@@ -4,6 +4,8 @@ Format : [Keep a Changelog](https://keepachangelog.com/fr/1.1.0/) ; numéros : [
 
 ## [Non publié]
 
+## [0.9.0] — 2026-12-03
+
 ### Ajouté
 
 - Versions beta : un exe nommé `…-1.3.0-beta.exe` (ou `-alpha`, `-rc`) déposé dans le partage n'est proposé qu'aux
