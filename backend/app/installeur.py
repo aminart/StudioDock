@@ -66,9 +66,10 @@ class Installeur:
         if copie and copie.erreur:
             self.copies.pop(app_id, None)
 
-    def installer(self, app: AppEntry, partage: Path | None) -> None:
-        """Installe ou met à jour (même opération : copie de la dernière version du partage)."""
-        disponible = trouver_dans_partage(app, partage)
+    def installer(self, app: AppEntry, partage: Path | None, beta: bool = False) -> None:
+        """Installe ou met à jour (même opération : copie de la dernière version du partage, beta comprise si `beta`).
+        Sans `beta`, remplace aussi une beta installée par la dernière version stable."""
+        disponible = trouver_dans_partage(app, partage, beta=beta)
         if disponible is None:
             raise FileNotFoundError(f"Aucune version de {app.name} dans le dossier partagé.")
         with self._verrou:
@@ -145,7 +146,8 @@ class Installeur:
 
     def installer_les_apps_imposees(self, apps: list[AppEntry], partage: Path | None) -> None:
         """Apps « auto » du catalogue : installées d'office dès que le partage est accessible, et mises à jour
-        d'office quand elles ne sont pas lancées (sinon le bandeau « Mettre à jour » s'affiche)."""
+        d'office quand elles ne sont pas lancées (sinon le bandeau « Mettre à jour » s'affiche).
+        Jamais vers une version beta : un testeur la choisit lui-même, et la garde tant qu'elle est la plus récente."""
         for app in apps:
             if app.mode != "auto" or not app.copiee or self.copies.get(app.id):
                 continue

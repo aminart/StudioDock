@@ -93,6 +93,12 @@ def gere_le_catalogue() -> bool:
     return bool(lire().get("catalogue_admin", False))
 
 
+def recoit_les_betas() -> bool:
+    """Ce poste teste les versions beta : il voit les apps « beta » du catalogue et les versions « -beta » déposées
+    dans le partage. Décoché par défaut ; on le coche dans Mon espace."""
+    return bool(lire().get("beta", False))
+
+
 def deja_vues() -> set[str]:
     return set(lire().get("seen") or [])
 

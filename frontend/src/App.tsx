@@ -146,6 +146,14 @@ export const App: React.FC = () => {
       }
       run(null, async () => { await api.install(app.id); if (app.isNew) await api.seen([app.id]); });
     },
+    installStable: async (app) => {
+      const ok = await ask({
+        title: `Revenir à la version stable de ${app.name} ?`,
+        text: <p className="m-0">La version beta {app.version} sera remplacée par la version {app.stableVersion}.{app.state === 'on' ? ` ${app.name} sera fermée. ${interrompu(app)}` : ''}</p>,
+        confirm: 'Revenir à la version stable', danger: app.busy,
+      });
+      if (ok) run(null, () => api.install(app.id, true));
+    },
     uninstall: async (app) => {
       const ok = await ask({
         title: `Retirer ${app.name} de ce poste ?`,

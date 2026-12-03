@@ -27,6 +27,13 @@ les **copie sur le poste** de chacun : les apps ne sont jamais lancées depuis l
   écrire de JSON), puis son exe dans son sous-dossier ; elle apparaît chez chacun dans « Disponibles pour vous »,
   avec le badge « Nouveau ». « Créer le catalogue » prépare un dossier vide avec les apps de la suite.
 - **Retirer une app de la liste** : `"mode": "masque"`.
+- **Tester une version beta** : la déposer avec `-beta` après le numéro (`SpecGenerator-1.3.0-beta.exe`, ou
+  `-beta.2`, `-alpha`, `-rc`). Elle n'est proposée qu'aux postes qui ont coché « Recevoir les versions beta »
+  (Réglages › Mon espace) ; les autres continuent de voir la dernière version stable. Une beta n'est jamais installée
+  d'office, porte le badge « Beta », et la fiche de l'app propose « Revenir à la version stable ». Dès que la version
+  finale (`1.3.0`) est déposée, elle passe devant la beta. Même chose pour Studio Dock (`StudioDock-0.9.0-beta.exe`).
+  Une app entière encore en test : `"mode": "beta"` (« Testeurs seulement »). C'est de la discrétion, pas un contrôle
+  d'accès : qui ouvre le dossier partagé voit les fichiers.
 - **Mettre à jour Studio Dock** : déposer `StudioDock-X.Y.Z.exe` dans `StudioDock\` ; chacun voit « Studio Dock X.Y.Z
   est disponible » et le remplace d'un clic (redémarrage automatique). Sur Mac, le bandeau ouvre le dossier.
 - **Partage inaccessible** (réseau, VPN) : les apps installées restent utilisables, les cartes s'affichent depuis une copie
@@ -37,7 +44,7 @@ les **copie sur le poste** de chacun : les apps ne sont jamais lancées depuis l
 | Champ | Rôle |
 |---|---|
 | `source` | Sous-dossier du partage où sont déposées les versions de l'app (défaut : son `id`). |
-| `mode` | `auto` : installée d'office chez tout le monde, ne peut pas être retirée ; `optionnel` (défaut) : chacun l'installe s'il veut ; `masque` : retirée de la liste. |
+| `mode` | `auto` : installée d'office chez tout le monde, ne peut pas être retirée ; `optionnel` (défaut) : chacun l'installe s'il veut ; `beta` : visible seulement des postes qui reçoivent les versions beta ; `masque` : retirée de la liste. |
 | `studiodock.source` *(à la racine)* | Sous-dossier des versions de Studio Dock (défaut : `StudioDock`). |
 
 ### Deux dossiers distincts
@@ -102,7 +109,8 @@ remettez le zip en ligne.
    jour disponibles, installées de la même façon. Studio Dock lui-même se met à jour ainsi (bandeau en haut).
 
 Limites : chaque installation ou mise à jour demande un clic de téléchargement ; les nouvelles versions ne sont
-connues qu'après une vérification du catalogue ; les apps « imposées » ne s'installent pas toutes seules.
+connues qu'après une vérification du catalogue ; les apps « imposées » ne s'installent pas toutes seules ;
+les versions beta (`-beta`) ne sont pas reprises dans le catalogue fabriqué.
 
 ## Installation sans dossier partagé
 

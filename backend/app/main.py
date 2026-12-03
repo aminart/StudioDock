@@ -19,7 +19,7 @@ from app.info import (APP_ID, APP_NAME, EMPAQUETE, PLATEFORME, REPO_DIR, VERSION
                       home_dir, logs_dir, resources_dir)
 from app.installeur import Installeur, installee
 from app.pilote import ErreurAction, Pilote
-from app.recherche import Trouvee, plus_recente, trouver_dans_partage
+from app.recherche import Trouvee, est_beta, plus_recente, trouver_dans_partage
 
 app = FastAPI(title=APP_NAME, version=VERSION, docs_url=None, redoc_url=None, openapi_url=None)
 securite.proteger(app, APP_NAME)  # API locale : refuse les autres sites et le DNS rebinding (voir securite.py)
@@ -59,12 +59,21 @@ def _disponible(entree: AppEntry, partage: Path | None) -> Trouvee | None:
         return Trouvee(Path(), entree.version) if entree.version and entree.link else None
     if partage is None:
         return None
-    cle = f"{partage}|{entree.id}|{entree.source}|{entree.exe}"
+    beta = reglages.recoit_les_betas()
+    cle = f"{partage}|{entree.id}|{entree.source}|{entree.exe}|{beta}"
     instant, trouvee = _cache_partage.get(cle, (0.0, None))
     if time.monotonic() - instant > 5:
-        trouvee = trouver_dans_partage(entree, partage)
+        trouvee = trouver_dans_partage(entree, partage, beta=beta)
         _cache_partage[cle] = (time.monotonic(), trouvee)
     return trouvee
+
+
+def _stable(entree: AppEntry) -> str | None:
+    """Dernière version stable du partage, proposée à la place d'une beta installée."""
+    if source.origine != "shared":
+        return None
+    stable = trouver_dans_partage(entree, _partage_lisible())
+    return stable.version if stable else None
 
 
 def _partage_lisible() -> Path | None:
@@ -98,6 +107,9 @@ def _carte(entree: AppEntry, etat: dict[str, Any], vues: set[str]) -> dict[str, 
         "installed": est_installee,
         "availableVersion": disponible.version if disponible else None,
         "update": bool(disponible) and est_installee and equipe and plus_recente(disponible.version, version_locale),
+        # Version beta installée : badge « Beta », et retour possible à la dernière version stable du partage
+        "beta": est_installee and est_beta(version_locale),
+        "stableVersion": _stable(entree) if equipe and est_beta(version_locale) else None,
         "progress": copie.progres if copie and not copie.fini else None,
         "installError": copie.erreur if copie else None,
         "isNew": equipe and not est_installee and entree.id not in vues,
@@ -108,7 +120,8 @@ def _carte(entree: AppEntry, etat: dict[str, Any], vues: set[str]) -> dict[str, 
 def _visibles(catalogue: Catalogue) -> list[AppEntry]:
     if source.origine == "local":
         return catalogue.apps
-    return [a for a in catalogue.apps if a.mode != "masque"]
+    beta = reglages.recoit_les_betas()
+    return [a for a in catalogue.apps if a.mode != "masque" and (beta or a.mode != "beta")]
 
 
 # --- Catalogue en ligne : ce qui arrive dans Téléchargements -------------------------------------------------
@@ -217,7 +230,8 @@ async def lister() -> dict[str, Any]:
         # Premier catalogue d'équipe vu sur ce poste : rien n'est « nouveau », seules les apps ajoutées ensuite le seront
         reglages.marquer_vues([a.id for a in apps])
     vues = reglages.deja_vues()
-    nouvelle = await asyncio.to_thread(miseajour.version_disponible, catalogue, partage)
+    nouvelle = await asyncio.to_thread(miseajour.version_disponible, catalogue, partage,
+                                     reglages.recoit_les_betas())
     version_dock = nouvelle.version if nouvelle else (
         miseajour.version_en_ligne(catalogue) if source.origine == "online" else None)
     cartes = await asyncio.to_thread(lambda: [_carte(a, etats[a.id], vues) for a in apps])
@@ -261,8 +275,9 @@ async def _apres(entree: AppEntry) -> dict[str, Any]:
 
 
 @app.post("/api/apps/{app_id}/install")
-async def installer(app_id: str):
-    """Installe ou met à jour l'app depuis le dossier partagé (copie en arrière-plan, progression dans la liste)."""
+async def installer(app_id: str, stable: bool = False):
+    """Installe ou met à jour l'app depuis le dossier partagé (copie en arrière-plan, progression dans la liste).
+    `stable` : revenir d'une version beta à la dernière version stable."""
     entree = _app_ou_404(app_id)
     if installation.a_installer():
         journal.noter(f"Installation de {entree.name} refusée : Studio Dock n'est pas encore dans son dossier.")
@@ -277,7 +292,8 @@ async def installer(app_id: str):
         winapi.ouvrir(entree.link)
         return await _apres(entree)
     try:
-        await asyncio.to_thread(installeur.installer, entree, _partage_lisible())
+        beta = reglages.recoit_les_betas() and not stable
+        await asyncio.to_thread(installeur.installer, entree, _partage_lisible(), beta)
     except FileNotFoundError as e:
         journal.noter(f"Installation de {entree.name} impossible : {e}")
         return JSONResponse(status_code=409, content={"detail": str(e), "code": "unavailable"})
@@ -463,6 +479,7 @@ class Reglages(BaseModel):
     catalogue_link: str | None = None
     welcome_done: bool | None = None  # tutoriel d'accueil vu (False : le revoir)
     catalogue_admin: bool | None = None  # ce poste tient le catalogue : onglet « Préparer pour l'équipe »
+    beta: bool | None = None  # ce poste reçoit les versions beta (apps « beta », exe « -beta »)
 
 
 @app.get("/api/settings")
@@ -480,6 +497,7 @@ async def lire_reglages():
         "catalogue_link": valeurs.get("catalogue_link") or "",
         "prepare_folder": valeurs.get("prepare_folder") or "",
         "catalogue_admin": reglages.gere_le_catalogue(),
+        "beta": reglages.recoit_les_betas(),
         "downloads": str(telechargements.dossier_telechargements()),
     }
 
@@ -559,6 +577,8 @@ async def modifier_reglages(corps: Reglages):
         valeurs["catalogue_link"] = corps.catalogue_link.strip() or None
     if corps.catalogue_admin is not None:
         valeurs["catalogue_admin"] = corps.catalogue_admin
+    if corps.beta is not None:
+        valeurs["beta"] = corps.beta
     if corps.welcome_done is not None:
         valeurs["welcome_done"] = True if corps.welcome_done else None
     reglages.modifier(**valeurs)
@@ -583,7 +603,7 @@ async def mettre_a_jour_studio_dock():
         telech.attendre("studiodock")
         winapi.ouvrir(catalogue.studiodock.link)
         return {"ok": True, "restarting": False, "waiting": True}
-    nouvelle = miseajour.version_disponible(catalogue, _partage_lisible())
+    nouvelle = miseajour.version_disponible(catalogue, _partage_lisible(), reglages.recoit_les_betas())
     if nouvelle is None:
         raise HTTPException(409, "Aucune version plus récente de Studio Dock dans le dossier partagé.")
     if not miseajour.remplacement_possible():

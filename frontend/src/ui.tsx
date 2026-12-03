@@ -239,6 +239,8 @@ export type Actions = {
   logs: (app?: DockApp) => void;
   link: (url: string) => void;
   install: (app: DockApp) => void;
+  /** Revenir d'une version beta à la dernière version stable du partage. */
+  installStable: (app: DockApp) => void;
   uninstall: (app: DockApp) => void;
   cancelDownload: (app: DockApp) => void;
 };
@@ -257,6 +259,13 @@ export const UpdateButton: React.FC<{ app: DockApp; actions: Actions; wide?: boo
       className={`flex h-10 items-center justify-center gap-2 whitespace-nowrap rounded border border-accent bg-accent-soft px-4 text-sm font-medium text-accent-ink hover:bg-accent-softer ${wide ? 'h-11 min-w-[170px]' : 'w-full'}`}>
       <IconRefresh /> Mettre à jour · {app.availableVersion}
     </button>
+  );
+
+/** Badge « Beta » : version beta installée, ou app réservée aux testeurs. */
+export const BetaBadge: React.FC<{ app: DockApp }> = ({ app }) =>
+  !app.beta && app.mode !== 'beta' ? null : (
+    <span title={app.beta ? `Version beta installée (${app.version})` : 'App en test, visible seulement des testeurs'}
+      className="shrink-0 rounded-full border border-accent px-2 py-0.5 text-[11px] font-bold uppercase tracking-wide text-accent-ink">Beta</span>
   );
 
 export const ProgressBar: React.FC<{ app: DockApp }> = ({ app }) =>

@@ -24,7 +24,7 @@ from pathlib import Path, PurePosixPath
 
 from app.catalogue import CATALOGUE_PARTAGE, DOSSIER_EN_LIGNE, AppEntry, Catalogue, _message
 from app.info import home_dir
-from app.recherche import Trouvee, _cle_version, _est_installateur, _est_programme, _nom_sans_extension
+from app.recherche import Trouvee, _cle_version, _est_installateur, _est_programme, _nom_sans_extension, est_beta
 
 PREFIXE_CATALOGUE = "studio-dock-catalogue"
 EN_COURS = (".crdownload", ".part", ".partial", ".download", ".tmp", ".opdownload")
@@ -302,7 +302,8 @@ def preparer(dossier: Path) -> dict:
                                     "size": archive.stat().st_size if archive else None,
                                     "_chemin": str(archive) if archive else None, "link": conf.link or ""}
     dock = dossier / catalogue.studiodock.source
-    fichiers = [f for f in dock.iterdir() if _commence_par(nom_de_base(f), "StudioDock") and _est_programme(f)] \
+    fichiers = [f for f in dock.iterdir() if _commence_par(nom_de_base(f), "StudioDock") and _est_programme(f)
+                and not est_beta(nom_de_base(f))] \
         if dock.is_dir() else []
     trouvee = _plus_recent(fichiers)
     return {
