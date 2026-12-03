@@ -14,6 +14,7 @@ const message = (e: unknown) => (e instanceof ActionError || e instanceof Error 
 const MODES: { value: CatalogueApp['mode']; label: string; hint: string }[] = [
   { value: 'optionnel', label: 'Proposée', hint: 'Chacun l\'installe s\'il le souhaite.' },
   { value: 'auto', label: 'Pour toute l\'équipe', hint: 'Installée et mise à jour d\'office chez tout le monde.' },
+  { value: 'beta', label: 'Testeurs seulement', hint: 'Visible seulement des postes qui reçoivent les versions beta (Réglages › Mon espace).' },
   { value: 'masque', label: 'Masquée', hint: 'Retirée de la liste, sans être supprimée du catalogue.' },
 ];
 const modeLabel = (m: CatalogueApp['mode']) => MODES.find((x) => x.value === m)?.label ?? m;

@@ -27,10 +27,13 @@ export interface DockApp {
   busy?: boolean;
   error: { code: string; message: string } | null;
   /** Catalogue d'équipe : mode, installation sur ce poste, version disponible sur le partage. */
-  mode: 'auto' | 'optionnel' | 'masque';
+  mode: 'auto' | 'optionnel' | 'masque' | 'beta';
   installed: boolean;
   availableVersion: string | null;
   update: boolean;
+  /** Version beta installée sur ce poste, et dernière version stable du partage pour y revenir. */
+  beta: boolean;
+  stableVersion: string | null;
   progress: number | null;
   installError: string | null;
   isNew: boolean;
@@ -85,6 +88,8 @@ export interface Settings {
   prepare_folder: string;
   /** Ce poste tient le catalogue de l'équipe : l'onglet « Préparer pour l'équipe » s'affiche. */
   catalogue_admin: boolean;
+  /** Ce poste reçoit les versions beta : apps « Testeurs seulement » et versions « -beta » du partage. */
+  beta: boolean;
   downloads: string;
 }
 
@@ -199,7 +204,7 @@ export interface CatalogueApp {
   exe: string;
   address?: string | null;
   source: string;
-  mode: 'auto' | 'optionnel' | 'masque';
+  mode: 'auto' | 'optionnel' | 'masque' | 'beta';
   install_name?: string | null;
   tagline: string;
   description: string;

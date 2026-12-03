@@ -6,6 +6,16 @@ Format : [Keep a Changelog](https://keepachangelog.com/fr/1.1.0/) ; numéros : [
 
 ### Ajouté
 
+- Versions beta : un exe nommé `…-1.3.0-beta.exe` (ou `-alpha`, `-rc`) déposé dans le partage n'est proposé qu'aux
+  postes qui ont coché « Recevoir les versions beta » (Réglages › Mon espace), y compris pour Studio Dock lui-même.
+  Une beta ne s'installe jamais d'office, porte un bandeau « Beta » sur son icône, et la fiche de l'app permet de revenir à la
+  version stable. Nouveau mode de catalogue « Testeurs seulement » (`"mode": "beta"`) : une app visible seulement
+  des testeurs.
+
+### Corrigé
+
+- Un exe `…-1.3.0-beta.exe` déposé dans le partage n'est plus pris pour la version 1.3.0 et n'est plus installé
+  d'office chez toute l'équipe.
 - Contrat partagé : `contrat/` devient le paquet `studiodock-contrat` (module `studiodock_ia`), installé par les apps
   depuis GitHub au lieu d'en garder une copie.
 - Workflow « Mises à jour de la suite » : chaque jour, passe à la dernière version de Night Navy (et, dans les apps,

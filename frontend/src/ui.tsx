@@ -157,15 +157,26 @@ export const AdminContext = React.createContext<boolean>(false);
 /** Apps dont l'ouverture vient d'être demandée : le navigateur ou la fenêtre peut mettre quelques secondes à apparaître. */
 export const OpeningContext = React.createContext<Set<string>>(new Set());
 
+/** Version beta installée, app réservée aux testeurs, ou app pas encore installée dont la version proposée est une beta. */
+export const isBeta = (app: DockApp) =>
+  app.beta || app.mode === 'beta' || (!app.installed && /alpha|beta|rc/i.test(app.availableVersion ?? ''));
+
 export const AppIcon: React.FC<{ app: DockApp; size: number }> = ({ app, size }) => {
   const logo = app.icon.style === 'logo';
+  // Bandeau « Beta » en bas de l'icône, tant que l'app est en beta (pas sur les toutes petites icônes)
+  const beta = size >= 40 && isBeta(app);
   return (
-    <span className={`flex shrink-0 items-center justify-center overflow-hidden ${logo ? '' : 'bg-accent-soft text-accent-ink'}`}
-      style={{ width: size, height: size, borderRadius: Math.round(size / 4) }}>
+    <span className={`relative flex shrink-0 items-center justify-center overflow-hidden ${logo ? '' : 'bg-accent-soft text-accent-ink'}`}
+      style={{ width: size, height: size, borderRadius: Math.round(size / 4) }}
+      title={beta ? (app.beta ? `Version beta installée (${app.version})` : 'Version beta, en test') : undefined}>
       {app.iconUrl ? (
         <img src={app.iconUrl} alt="" width={logo ? size : size / 2} height={logo ? size : size / 2} className="block" />
       ) : (
         <span className="font-bold" style={{ fontSize: size / 2.4 }} aria-hidden="true">{app.name.slice(0, 1)}</span>
+      )}
+      {beta && (
+        <span className="absolute inset-x-0 bottom-0 bg-primary text-center font-bold uppercase leading-none tracking-wide text-primary-on"
+          style={{ fontSize: Math.max(9, Math.round(size / 6)), paddingBlock: Math.max(2, Math.round(size / 24)) }}>Beta</span>
       )}
     </span>
   );
@@ -239,6 +250,8 @@ export type Actions = {
   logs: (app?: DockApp) => void;
   link: (url: string) => void;
   install: (app: DockApp) => void;
+  /** Revenir d'une version beta à la dernière version stable du partage. */
+  installStable: (app: DockApp) => void;
   uninstall: (app: DockApp) => void;
   cancelDownload: (app: DockApp) => void;
 };

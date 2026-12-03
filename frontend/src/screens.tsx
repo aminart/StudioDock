@@ -369,7 +369,7 @@ export const AppPage: React.FC<{ app: DockApp; actions: Actions; pending: boolea
           <div className="flex min-w-0 flex-[1_1_320px] flex-col gap-2">
             <div className="flex flex-wrap items-center gap-3">
               <h1 className="m-0 text-[34px] font-bold leading-tight text-ink">{app.name}</h1>
-              <StatusChip app={app} />
+                  <StatusChip app={app} />
             </div>
             {app.tagline && <p className="m-0 text-[17px] text-ink-muted">{app.tagline}</p>}
           </div>
@@ -452,6 +452,12 @@ export const AppPage: React.FC<{ app: DockApp; actions: Actions; pending: boolea
                 className="flex h-10 items-center rounded border border-line-strong bg-surface px-3.5 text-sm font-medium text-ink-body hover:bg-surface-3">
                 Signaler un problème
               </button>
+              {team && app.stableVersion && app.progress === null && (
+                <button type="button" onClick={() => actions.installStable(app)}
+                  className="flex h-10 items-center rounded border border-line-strong bg-surface px-3.5 text-sm font-medium text-ink-body hover:bg-surface-3">
+                  Revenir à la version stable · {app.stableVersion}
+                </button>
+              )}
               {team && app.installed && app.mode !== 'auto' && inBrowser(app) && (
                 <button type="button" onClick={() => actions.uninstall(app)}
                   className="flex h-10 items-center rounded border border-line-strong bg-surface px-3.5 text-sm font-medium text-ink-body hover:bg-surface-3">
@@ -504,13 +510,21 @@ export const SettingsPage: React.FC<{ onSaved: () => void; openFolder: (name: 'h
 
       {settings && (
         <section aria-labelledby="avance-h" className="flex flex-col gap-3 rounded-lg border border-line bg-surface px-6 py-5">
-          <h2 id="avance-h" className="m-0 text-[13px] font-semibold uppercase tracking-wide text-ink-subtle">Option avancée</h2>
+          <h2 id="avance-h" className="m-0 text-[13px] font-semibold uppercase tracking-wide text-ink-subtle">Options avancées</h2>
           <label className="flex cursor-pointer items-start gap-3">
             <input type="checkbox" className="mt-0.5" checked={settings.catalogue_admin}
               onChange={async (e) => { setSettings(await api.saveCatalogueAdmin(e.target.checked)); onSaved(); }} />
             <span className="flex flex-col gap-0.5">
               <span className="text-[15px] font-semibold text-ink">Je gère le catalogue de l'équipe</span>
               <span className="text-sm text-ink-muted">Affiche l'onglet « Préparer pour l'équipe » : choisir les apps proposées à l'équipe et rédiger leur fiche. À laisser décoché si vous utilisez seulement les apps.</span>
+            </span>
+          </label>
+          <label className="flex cursor-pointer items-start gap-3">
+            <input type="checkbox" className="mt-0.5" checked={settings.beta}
+              onChange={async (e) => { setSettings(await api.saveBeta(e.target.checked)); onSaved(); }} />
+            <span className="flex flex-col gap-0.5">
+              <span className="text-[15px] font-semibold text-ink">Recevoir les versions beta</span>
+              <span className="text-sm text-ink-muted">Propose sur ce poste les apps en test et les versions beta déposées dans le dossier partagé. Elles ne s'installent jamais d'office ; la fiche d'une app permet de revenir à la version stable.</span>
             </span>
           </label>
         </section>

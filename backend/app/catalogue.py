@@ -59,7 +59,8 @@ class AppEntry(BaseModel):
     ai: bool = False
     exe: str = Field(min_length=1)  # nom du programme sans extension ni version, ex. « SpecGenerator »
     source: str | None = None  # catalogue d'équipe : sous-dossier du partage où sont déposées les versions
-    mode: Literal["auto", "optionnel", "masque"] = "optionnel"  # catalogue d'équipe
+    # catalogue d'équipe ; « beta » : visible seulement des postes qui reçoivent les versions beta
+    mode: Literal["auto", "optionnel", "masque", "beta"] = "optionnel"
     path: str | None = None  # emplacement imposé (fichier ou dossier), relatif au dossier de Studio Dock
     install_name: str | None = None  # app native : nom dans « Applications installées » de Windows
     address: str | None = None  # app web externe : adresse fixe (http://localhost:5000) ; vide = port détecté

@@ -3,6 +3,8 @@
 App web : dans apps/<id>/ (ou apps/<exe>/, ou à la racine du dossier de Studio Dock), un fichier « <exe>… » :
   Windows : SpecGenerator.exe, SpecGenerator-1.1.0.exe ; Mac : SpecGenerator, SpecGenerator-1.1.0 (binaire exécutable).
   Plusieurs versions côte à côte : la plus récente gagne.
+  Version beta : « -beta » (ou « -alpha », « -rc ») après le numéro, SpecGenerator-1.3.0-beta.2.exe. Dans le dossier
+  partagé, elle n'est proposée qu'aux postes qui reçoivent les versions beta (Mon espace).
 App native : emplacement imposé, sinon programme installé (Windows : registre ; Mac : dossier Applications),
   sinon dossiers d'installation usuels.
 """
@@ -20,7 +22,10 @@ from app import winapi
 from app.catalogue import AppEntry
 from app.info import home_dir
 
-VERSION_NOM = re.compile(r"(\d+)\.(\d+)\.(\d+)")
+VERSION_NOM = re.compile(r"(\d+)\.(\d+)\.(\d+)(?:[-_. ]?(alpha|beta|rc)(?:[-_. ]?(\d+))?)?", re.IGNORECASE)
+# Mac / Linux : ce que Path.suffix prend pour une extension dans « …-1.3.0 », « …-1.3.0-beta », « …-1.3.0-beta.2 »
+SUFFIXE_VERSION = re.compile(r"\.(?=.)\d*(?:[-_ ]?(?:alpha|beta|rc)[-_ ]?\d*)?", re.IGNORECASE)
+RANG_PRE = {"alpha": 0, "beta": 1, "rc": 2}  # une version finale (3) passe avant ses préversions
 IS_MAC = sys.platform == "darwin"
 
 
@@ -61,12 +66,31 @@ def _est_programme(f: Path) -> bool:
         return False
     # Mac / Linux : binaire sans extension (un suffixe purement numérique vient du numéro de version) ;
     # un alias Finder n'est pas exécutable (errno 8) : l'app qu'il désigne est cherchée à part (_app_mac_web)
-    return (suffixe == "" or suffixe[1:].isdigit()) and not _est_alias_finder(f)
+    return (suffixe == "" or SUFFIXE_VERSION.fullmatch(suffixe) is not None) and not _est_alias_finder(f)
 
 
 def _cle_version(version: str | None) -> tuple[int, ...]:
+    """« 1.3.0-beta.2 » → (1, 3, 0, 1, 2) ; « 1.3.0 » → (1, 3, 0, 3, 0) : la version finale passe devant ses betas."""
     m = VERSION_NOM.search(version or "")
-    return tuple(int(x) for x in m.groups()) if m else (-1,)
+    if not m:
+        return (-1,)
+    majeur, mineur, correctif, pre, numero = m.groups()
+    rang = RANG_PRE[pre.lower()] if pre else 3
+    return (int(majeur), int(mineur), int(correctif), rang, int(numero or 0))
+
+
+def _texte_version(m: re.Match[str]) -> str:
+    majeur, mineur, correctif, pre, numero = m.groups()
+    texte = f"{majeur}.{mineur}.{correctif}"
+    if pre:
+        texte += f"-{pre.lower()}" + (f".{numero}" if numero else "")
+    return texte
+
+
+def est_beta(version: str | None) -> bool:
+    """Préversion (alpha, beta, rc) : réservée aux postes qui reçoivent les versions beta."""
+    m = VERSION_NOM.search(version or "")
+    return bool(m and m.group(4))
 
 
 def _resoudre(relatif: str) -> Path:
@@ -90,7 +114,7 @@ def _candidats(dossier: Path, exe: str) -> list[Path]:
 def _version_de(chemin: Path) -> str | None:
     m = VERSION_NOM.search(_nom_sans_extension(chemin))
     if m:
-        return ".".join(m.groups())
+        return _texte_version(m)
     return _version_fichier_cache(chemin)
 
 
@@ -174,9 +198,11 @@ def dossier_source(app: AppEntry, partage: Path) -> Path:
     return partage / (app.source or app.id)
 
 
-def trouver_dans_partage(app: AppEntry, partage: Path | None, nom: str | None = None) -> Trouvee | None:
+def trouver_dans_partage(app: AppEntry, partage: Path | None, nom: str | None = None,
+                         beta: bool = False) -> Trouvee | None:
     """Version la plus récente déposée dans le sous-dossier de l'app sur le partage.
-    App web : son programme ; app native : son installateur (Mapline_1.3.1_x64-setup.exe…)."""
+    App web : son programme ; app native : son installateur (Mapline_1.3.1_x64-setup.exe…).
+    Les versions beta ne sont retenues que si `beta` (poste qui les reçoit)."""
     if partage is None:
         return None
     dossier = dossier_source(app, partage)
@@ -188,6 +214,8 @@ def trouver_dans_partage(app: AppEntry, partage: Path | None, nom: str | None = 
         for f in dossier.iterdir():
             base = _nom_sans_extension(f) if f.suffix.lower() in (".exe", ".py") else f.stem
             if not base.lower().startswith(prefixe) or (len(base) > len(prefixe) and base[len(prefixe)].isalpha()):
+                continue
+            if not beta and est_beta(base):
                 continue
             if (app.kind == "native" and _est_installateur(f)) or (app.copiee and _est_programme(f)):
                 fichiers.append(f)

@@ -16,13 +16,14 @@ from pathlib import Path
 from app import winapi
 from app.catalogue import Catalogue
 from app.info import EMPAQUETE, VERSION
-from app.recherche import Trouvee, _cle_version, _est_installateur, _est_programme, _nom_sans_extension, _plus_recent
+from app.recherche import Trouvee, _cle_version, _est_installateur, _est_programme, _nom_sans_extension, _plus_recent, est_beta
 
 NOM = "StudioDock"
 
 
-def version_disponible(catalogue: Catalogue, partage: Path | None) -> Trouvee | None:
-    """Version de Studio Dock plus récente que celle-ci dans le partage, sinon None."""
+def version_disponible(catalogue: Catalogue, partage: Path | None, beta: bool = False) -> Trouvee | None:
+    """Version de Studio Dock plus récente que celle-ci dans le partage, sinon None.
+    Les versions beta (StudioDock-0.9.0-beta.exe) ne sont proposées qu'aux postes qui les reçoivent."""
     if partage is None:
         return None
     dossier = partage / catalogue.studiodock.source
@@ -31,7 +32,8 @@ def version_disponible(catalogue: Catalogue, partage: Path | None) -> Trouvee | 
             return None
         fichiers = [f for f in dossier.iterdir()
                     if _nom_sans_extension(f).lower().replace(" ", "").startswith(NOM.lower())
-                    and (_est_programme(f) or _est_installateur(f))]
+                    and (_est_programme(f) or _est_installateur(f))
+                    and (beta or not est_beta(_nom_sans_extension(f)))]
     except OSError:
         return None
     trouvee = _plus_recent(fichiers)
