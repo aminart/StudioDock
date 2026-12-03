@@ -157,15 +157,26 @@ export const AdminContext = React.createContext<boolean>(false);
 /** Apps dont l'ouverture vient d'être demandée : le navigateur ou la fenêtre peut mettre quelques secondes à apparaître. */
 export const OpeningContext = React.createContext<Set<string>>(new Set());
 
+/** Version beta installée, app réservée aux testeurs, ou app pas encore installée dont la version proposée est une beta. */
+export const isBeta = (app: DockApp) =>
+  app.beta || app.mode === 'beta' || (!app.installed && /alpha|beta|rc/i.test(app.availableVersion ?? ''));
+
 export const AppIcon: React.FC<{ app: DockApp; size: number }> = ({ app, size }) => {
   const logo = app.icon.style === 'logo';
+  // Bandeau « Beta » en bas de l'icône, tant que l'app est en beta (pas sur les toutes petites icônes)
+  const beta = size >= 40 && isBeta(app);
   return (
-    <span className={`flex shrink-0 items-center justify-center overflow-hidden ${logo ? '' : 'bg-accent-soft text-accent-ink'}`}
-      style={{ width: size, height: size, borderRadius: Math.round(size / 4) }}>
+    <span className={`relative flex shrink-0 items-center justify-center overflow-hidden ${logo ? '' : 'bg-accent-soft text-accent-ink'}`}
+      style={{ width: size, height: size, borderRadius: Math.round(size / 4) }}
+      title={beta ? (app.beta ? `Version beta installée (${app.version})` : 'Version beta, en test') : undefined}>
       {app.iconUrl ? (
         <img src={app.iconUrl} alt="" width={logo ? size : size / 2} height={logo ? size : size / 2} className="block" />
       ) : (
         <span className="font-bold" style={{ fontSize: size / 2.4 }} aria-hidden="true">{app.name.slice(0, 1)}</span>
+      )}
+      {beta && (
+        <span className="absolute inset-x-0 bottom-0 bg-primary text-center font-bold uppercase leading-none tracking-wide text-primary-on"
+          style={{ fontSize: Math.max(9, Math.round(size / 6)), paddingBlock: Math.max(2, Math.round(size / 24)) }}>Beta</span>
       )}
     </span>
   );
@@ -259,13 +270,6 @@ export const UpdateButton: React.FC<{ app: DockApp; actions: Actions; wide?: boo
       className={`flex h-10 items-center justify-center gap-2 whitespace-nowrap rounded border border-accent bg-accent-soft px-4 text-sm font-medium text-accent-ink hover:bg-accent-softer ${wide ? 'h-11 min-w-[170px]' : 'w-full'}`}>
       <IconRefresh /> Mettre à jour · {app.availableVersion}
     </button>
-  );
-
-/** Badge « Beta » : version beta installée, ou app réservée aux testeurs. */
-export const BetaBadge: React.FC<{ app: DockApp }> = ({ app }) =>
-  !app.beta && app.mode !== 'beta' ? null : (
-    <span title={app.beta ? `Version beta installée (${app.version})` : 'App en test, visible seulement des testeurs'}
-      className="shrink-0 rounded-full border border-accent px-2 py-0.5 text-[11px] font-bold uppercase tracking-wide text-accent-ink">Beta</span>
   );
 
 export const ProgressBar: React.FC<{ app: DockApp }> = ({ app }) =>

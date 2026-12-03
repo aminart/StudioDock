@@ -4,7 +4,7 @@ import { InstallFolderForm } from './install';
 import type { DockApp, DockState, Settings } from './types';
 import {
   Actions, AppActions, AppIcon, AppNotice, IconAlert, IconBack, IconChevron, IconDownload, IconExternal, IconFolder, IconRefresh, IconSpinner,
-  BetaBadge, PlatformContext, ProgressBar, ScopeNote, SectionTitle, SettingsTabs, StatusChip, StatusLine, TeamContext, UpdateButton, shortPath, WaitingActions, inBrowser, where } from './ui';
+  PlatformContext, ProgressBar, ScopeNote, SectionTitle, SettingsTabs, StatusChip, StatusLine, TeamContext, UpdateButton, shortPath, WaitingActions, inBrowser, where } from './ui';
 
 /** Où s'ouvre l'app, en mots courants. */
 const kindText = (app: DockApp, platform: string) =>
@@ -98,12 +98,9 @@ const AppCard: React.FC<{ app: DockApp; actions: Actions; pending: boolean }> = 
         <CardMenu app={app} actions={actions} />
       </div>
       <div className="flex flex-grow flex-col gap-1.5">
-        <div className="flex min-w-0 items-center gap-2">
-          <h2 className="clamp-1 m-0 min-w-0 text-[19px] font-bold leading-snug text-ink">
-            <a href={`#/app/${app.id}`} className="text-inherit no-underline hover:underline">{app.name}</a>
-          </h2>
-          <BetaBadge app={app} />
-        </div>
+        <h2 className="clamp-1 m-0 text-[19px] font-bold leading-snug text-ink">
+          <a href={`#/app/${app.id}`} className="text-inherit no-underline hover:underline">{app.name}</a>
+        </h2>
         {app.tagline && <p className="clamp-2 m-0 text-sm leading-[1.45] text-ink-muted">{app.tagline}</p>}
       </div>
       <AppNotice app={app} actions={actions} compact />
@@ -131,7 +128,6 @@ const AvailableCard: React.FC<{ app: DockApp; actions: Actions }> = ({ app, acti
           <h3 className="clamp-1 m-0 min-w-0 text-base font-bold text-ink">
             <a href={`#/app/${app.id}`} className="text-inherit no-underline hover:underline">{app.name}</a>
           </h3>
-          <BetaBadge app={app} />
           {app.isNew && (
             <span className="shrink-0 rounded-full bg-primary px-2 py-0.5 text-[11px] font-bold uppercase tracking-wide text-primary-on">Nouveau</span>
           )}
@@ -373,8 +369,7 @@ export const AppPage: React.FC<{ app: DockApp; actions: Actions; pending: boolea
           <div className="flex min-w-0 flex-[1_1_320px] flex-col gap-2">
             <div className="flex flex-wrap items-center gap-3">
               <h1 className="m-0 text-[34px] font-bold leading-tight text-ink">{app.name}</h1>
-              <BetaBadge app={app} />
-              <StatusChip app={app} />
+                  <StatusChip app={app} />
             </div>
             {app.tagline && <p className="m-0 text-[17px] text-ink-muted">{app.tagline}</p>}
           </div>

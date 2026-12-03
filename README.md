@@ -30,7 +30,7 @@ les **copie sur le poste** de chacun : les apps ne sont jamais lancées depuis l
 - **Tester une version beta** : la déposer avec `-beta` après le numéro (`SpecGenerator-1.3.0-beta.exe`, ou
   `-beta.2`, `-alpha`, `-rc`). Elle n'est proposée qu'aux postes qui ont coché « Recevoir les versions beta »
   (Réglages › Mon espace) ; les autres continuent de voir la dernière version stable. Une beta n'est jamais installée
-  d'office, porte le badge « Beta », et la fiche de l'app propose « Revenir à la version stable ». Dès que la version
+  d'office, porte un bandeau « Beta » sur son icône, et la fiche de l'app propose « Revenir à la version stable ». Dès que la version
   finale (`1.3.0`) est déposée, elle passe devant la beta. Même chose pour Studio Dock (`StudioDock-0.9.0-beta.exe`).
   Une app entière encore en test : `"mode": "beta"` (« Testeurs seulement »). C'est de la discrétion, pas un contrôle
   d'accès : qui ouvre le dossier partagé voit les fichiers.
