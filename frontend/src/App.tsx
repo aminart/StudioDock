@@ -6,6 +6,7 @@ import { PreparePage } from './prepare';
 import { AppPage, Home, SettingsPage } from './screens';
 import { Tour } from './tour';
 import { useConfirm } from './dialog';
+import { NotesDialog, NotesTarget } from './notes';
 import { Welcome } from './welcome';
 import type { DockApp, DockState } from './types';
 import { Actions, AdminContext, Header, IconAlert, IconDownload, OpeningContext, PlatformContext, TeamContext } from './ui';
@@ -72,6 +73,7 @@ export const App: React.FC = () => {
   }, [refresh]);
 
   const [dialog, ask] = useConfirm();
+  const [notesFor, setNotesFor] = React.useState<NotesTarget | null>(null);
   const interrompu = (app: DockApp) => app.busy
     ? `${app.name} est en train de travailler : la génération ou l'analyse en cours sera interrompue.`
     : `Un travail en cours dans ${app.name} (génération, analyse) serait interrompu. Pensez à enregistrer ce qui doit l'être.`;
@@ -166,6 +168,7 @@ export const App: React.FC = () => {
       if (ok) run(app, () => api.uninstall(app.id));
     },
     cancelDownload: (app) => run(null, () => api.cancelDownload(app.id)),
+    notes: (app) => setNotesFor({ app }),
   };
   const catalogue = {
     check: () => run(null, () => api.checkCatalogue()),
@@ -222,6 +225,10 @@ export const App: React.FC = () => {
               ) : (
                 <>
                   <span className="flex-grow">Studio Dock {state.dock.update} est disponible.</span>
+                  {state.dock.hasNotes && (
+                    <button type="button" onClick={() => setNotesFor({ dock: state.dock.update! })} aria-haspopup="dialog"
+                      className="border-0 bg-transparent p-0 font-medium text-warning-text underline">Voir les nouveautés</button>
+                  )}
                   <button type="button" onClick={updateDock} className="border-0 bg-transparent p-0 font-medium text-warning-text underline">
                     {state.dock.canUpdate ? 'Télécharger la mise à jour' : 'Ouvrir la page de téléchargement'}
                   </button>
@@ -230,6 +237,10 @@ export const App: React.FC = () => {
             ) : (
               <>
                 <span className="flex-grow">Studio Dock {state.dock.update} est disponible dans le dossier partagé.</span>
+                {state.dock.hasNotes && (
+                  <button type="button" onClick={() => setNotesFor({ dock: state.dock.update! })} aria-haspopup="dialog"
+                    className="border-0 bg-transparent p-0 font-medium text-warning-text underline">Voir les nouveautés</button>
+                )}
                 <button type="button" onClick={updateDock} className="border-0 bg-transparent p-0 font-medium text-warning-text underline">
                   {state.dock.canUpdate ? 'Mettre à jour et redémarrer' : 'Ouvrir le dossier'}
                 </button>
@@ -290,6 +301,14 @@ export const App: React.FC = () => {
         </div>
       </footer>
       {dialog}
+      {notesFor && (
+        <NotesDialog target={notesFor} onClose={() => setNotesFor(null)}
+          onUpdate={'app' in notesFor
+            ? (notesFor.app.update ? () => actions.install(notesFor.app) : null)
+            : (state?.dock.update && !(state.source === 'online' && state.dock.waiting) ? updateDock : null)}
+          updateLabel={'dock' in notesFor && state && !state.dock.canUpdate
+            ? (state.source === 'online' ? 'Ouvrir la page de téléchargement' : 'Ouvrir le dossier') : undefined} />
+      )}
       {toast && (
         <div role="status" className="fixed bottom-6 left-1/2 z-10 flex max-w-[560px] -translate-x-1/2 items-start gap-2 rounded-md bg-ink px-4 py-3 text-sm text-surface shadow-lg">
           <IconAlert className="mt-0.5 shrink-0" /> <span className="whitespace-pre-line">{toast}</span>

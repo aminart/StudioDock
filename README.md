@@ -23,6 +23,11 @@ les **copie sur le poste** de chacun : les apps ne sont jamais lancées depuis l
 - **Publier une version** : déposer le nouvel exe dans le sous-dossier de l'app (les anciennes versions peuvent rester ;
   la plus récente est proposée). Chez chacun, la carte affiche « Version X disponible » ; les apps imposées à l'équipe
   (`"mode": "auto"`) sont mises à jour d'office quand elles ne sont pas lancées.
+- **Montrer les nouveautés** : déposer aussi le `CHANGELOG.md` de l'app dans son sous-dossier (format
+  [Keep a Changelog](https://keepachangelog.com/fr/1.1.0/), sections `## [1.3.0] — 2026-12-08` puis `### Ajouté`,
+  `### Corrigé`…), et le remplacer à chaque version. Sous « Mettre à jour », la carte propose « Voir les nouveautés » :
+  toutes les versions entre celle installée et celle proposée. La fiche de l'app les affiche aussi, avec l'historique
+  replié. Même chose pour Studio Dock (`StudioDock\CHANGELOG.md`). Sans CHANGELOG, rien ne change.
 - **Ajouter une app** : Réglages › Préparer pour l'équipe › « + Ajouter une app » (fiche par formulaire, sans
   écrire de JSON), puis son exe dans son sous-dossier ; elle apparaît chez chacun dans « Disponibles pour vous »,
   avec le badge « Nouveau ». « Créer le catalogue » prépare un dossier vide avec les apps de la suite.
@@ -93,6 +98,7 @@ d'installation puis le retire des Téléchargements. Rien n'est lancé depuis T�
 3. Studio Dock → Réglages → **Préparer le catalogue** : choisissez votre copie locale ; Studio Dock lit la version de
    chaque exe, vous collez les liens (un par app, celui de Studio Dock et celui du catalogue), puis **Fabriquer le
    catalogue** : versions et liens sont écrits dans `catalogue.json` et `studio-dock-catalogue.zip` est créé à côté.
+   Le `CHANGELOG.md` de chaque sous-dossier, s'il y en a un, part dans le zip : les membres voient les nouveautés.
 4. Mettez en ligne `studio-dock-catalogue.zip`.
 
 À chaque nouvelle version : déposez l'exe en ligne (et dans votre copie), refaites « Fabriquer le catalogue » et

@@ -254,6 +254,8 @@ export type Actions = {
   installStable: (app: DockApp) => void;
   uninstall: (app: DockApp) => void;
   cancelDownload: (app: DockApp) => void;
+  /** Fenêtre des nouveautés de la mise à jour (CHANGELOG de l'app). */
+  notes: (app: DockApp) => void;
 };
 
 const btnPrimary = 'flex h-11 items-center justify-center gap-2 rounded border-0 bg-primary px-5 font-medium text-primary-on hover:bg-primary-hover disabled:cursor-default disabled:opacity-60 disabled:hover:bg-primary';
@@ -264,12 +266,21 @@ const btnGhost = 'flex h-11 min-w-0 items-center justify-center gap-2 whitespace
 /** Mise à jour d'une app : le même bouton sur la carte et sur la fiche, en couleur d'accent. */
 export const UpdateButton: React.FC<{ app: DockApp; actions: Actions; wide?: boolean }> = ({ app, actions, wide }) =>
   !app.update || app.progress !== null || app.state === 'starting' || app.waiting ? null : (
-    <button type="button" id={wide ? undefined : `maj-${app.id}`} data-tour="maj" onClick={() => actions.install(app)}
-      aria-label={`Mettre à jour ${app.name} en version ${app.availableVersion}${app.state === 'on' ? ' (l\'app sera fermée)' : ''}`}
-      title={app.state === 'on' ? 'L\'app sera fermée pendant la mise à jour' : undefined}
-      className={`flex h-10 items-center justify-center gap-2 whitespace-nowrap rounded border border-accent bg-accent-soft px-4 text-sm font-medium text-accent-ink hover:bg-accent-softer ${wide ? 'h-11 min-w-[170px]' : 'w-full'}`}>
-      <IconRefresh /> Mettre à jour · {app.availableVersion}
-    </button>
+    <>
+      <button type="button" id={wide ? undefined : `maj-${app.id}`} data-tour="maj" onClick={() => actions.install(app)}
+        aria-label={`Mettre à jour ${app.name} en version ${app.availableVersion}${app.state === 'on' ? ' (l\'app sera fermée)' : ''}`}
+        title={app.state === 'on' ? 'L\'app sera fermée pendant la mise à jour' : undefined}
+        className={`flex h-10 items-center justify-center gap-2 whitespace-nowrap rounded border border-accent bg-accent-soft px-4 text-sm font-medium text-accent-ink hover:bg-accent-softer ${wide ? 'h-11 min-w-[170px]' : 'w-full'}`}>
+        <IconRefresh /> Mettre à jour · {app.availableVersion}
+      </button>
+      {/* Carte : lien vers les nouveautés sous le bouton ; la fiche les affiche dans sa page */}
+      {!wide && app.hasNotes && (
+        <button type="button" onClick={() => actions.notes(app)} aria-haspopup="dialog"
+          className="-mt-1 min-h-8 self-center border-0 bg-transparent px-1.5 text-[13px] font-medium text-accent underline hover:text-accent-ink">
+          Voir les nouveautés
+        </button>
+      )}
+    </>
   );
 
 export const ProgressBar: React.FC<{ app: DockApp }> = ({ app }) =>

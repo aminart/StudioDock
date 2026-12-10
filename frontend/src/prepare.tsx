@@ -235,7 +235,8 @@ export const PreparePage: React.FC<{ canChoose: boolean }> = ({ canChoose }) => 
                     </td>
                     <td className="py-3 pr-3">
                       {a.found ? (
-                        <><span className="font-medium text-ink">{a.version ?? '—'}</span><span className="block font-mono text-[12px] text-ink-subtle">{a.found}</span></>
+                        <><span className="font-medium text-ink">{a.version ?? '—'}</span><span className="block font-mono text-[12px] text-ink-subtle">{a.found}</span>
+                          <span className="block text-[12px] text-ink-subtle">{a.notes ? 'Nouveautés : CHANGELOG.md joint' : 'Sans CHANGELOG.md : pas de nouveautés'}</span></>
                       ) : (
                         <span className="text-warning-text">aucun fichier{a.version ? ` (catalogue : ${a.version})` : ''}</span>
                       )}
@@ -252,7 +253,8 @@ export const PreparePage: React.FC<{ canChoose: boolean }> = ({ canChoose }) => 
                     <span className="block font-mono text-[12px] text-ink-subtle">{state.studiodock.source}/</span></td>
                   <td className="py-3 pr-3">
                     {state.studiodock.found
-                      ? <><span className="font-medium text-ink">{state.studiodock.version ?? '—'}</span><span className="block font-mono text-[12px] text-ink-subtle">{state.studiodock.found}</span></>
+                      ? <><span className="font-medium text-ink">{state.studiodock.version ?? '—'}</span><span className="block font-mono text-[12px] text-ink-subtle">{state.studiodock.found}</span>
+                        <span className="block text-[12px] text-ink-subtle">{state.studiodock.notes ? 'Nouveautés : CHANGELOG.md joint' : 'Sans CHANGELOG.md : pas de nouveautés'}</span></>
                       : <span className="text-ink-subtle">aucun fichier</span>}
                   </td>
                   <td className="py-3">
