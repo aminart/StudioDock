@@ -4,6 +4,13 @@ Format : [Keep a Changelog](https://keepachangelog.com/fr/1.1.0/) ; numéros : [
 
 ## [Non publié]
 
+### Ajouté
+
+- Nouveautés des mises à jour : un `CHANGELOG.md` déposé à côté des versions d'une app (ou de Studio Dock) dans le
+  partage est lu par Studio Dock. « Voir les nouveautés », sous « Mettre à jour », montre toutes les versions entre
+  celle installée et celle proposée ; la fiche de l'app les affiche aussi, avec l'historique replié. « Préparer la mise
+  en ligne » met ces fichiers dans `studio-dock-catalogue.zip` pour le catalogue en ligne.
+
 ## [0.9.0] — 2026-12-03
 
 ### Ajouté

@@ -1,4 +1,4 @@
-import type { AiChoice, CatalogueApp, CatalogueEdit, CatalogueTranscription, TranscriptionState, AiState, ConnectionForm, ConnectionTest, DockApp, DockState, OllamaState, PrepareState, Settings } from './types';
+import type { AppNotes, AiChoice, CatalogueApp, CatalogueEdit, CatalogueTranscription, TranscriptionState, AiState, ConnectionForm, ConnectionTest, DockApp, DockState, OllamaState, PrepareState, Settings } from './types';
 
 export class ActionError extends Error {}
 
@@ -30,6 +30,8 @@ export const api = {
   dismiss: (id: string) => call<DockApp>('POST', `/api/apps/${id}/dismiss`),
   folder: (id: string) => call<{ ok: boolean }>('POST', `/api/apps/${id}/folder`),
   openFolder: (name: 'home' | 'logs' | 'shared') => call<{ ok: boolean }>('POST', `/api/open-folder/${name}`),
+  notes: (id: string) => call<AppNotes>('GET', `/api/apps/${id}/notes`),
+  dockNotes: () => call<AppNotes>('GET', '/api/dock/notes'),
   install: (id: string, stable = false) => call<DockApp>('POST', `/api/apps/${id}/install${stable ? '?stable=true' : ''}`),
   uninstall: (id: string) => call<DockApp>('POST', `/api/apps/${id}/uninstall`),
   seen: (ids: string[]) => call<{ ok: boolean }>('POST', '/api/seen', { ids }),

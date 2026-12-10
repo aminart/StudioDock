@@ -13,13 +13,13 @@ from fastapi.responses import FileResponse, JSONResponse
 from fastapi.staticfiles import StaticFiles
 from pydantic import BaseModel
 
-from app import ia, installation, securite, journal, miseajour, modeles, reglages, routes_edition, routes_ia, telechargements, winapi
-from app.catalogue import AppEntry, Catalogue, Source, fichier_icone, partage_accessible
+from app import ia, installation, securite, journal, miseajour, modeles, notes, reglages, routes_edition, routes_ia, telechargements, winapi
+from app.catalogue import DOSSIER_EN_LIGNE, AppEntry, Catalogue, Source, fichier_icone, partage_accessible
 from app.info import (APP_ID, APP_NAME, EMPAQUETE, PLATEFORME, REPO_DIR, VERSION, dossier_installation_choisi, exe_dir,
                       home_dir, logs_dir, resources_dir)
 from app.installeur import Installeur, installee
 from app.pilote import ErreurAction, Pilote
-from app.recherche import Trouvee, est_beta, plus_recente, trouver_dans_partage
+from app.recherche import Trouvee, dossier_source, est_beta, plus_recente, trouver_dans_partage
 
 app = FastAPI(title=APP_NAME, version=VERSION, docs_url=None, redoc_url=None, openapi_url=None)
 securite.proteger(app, APP_NAME)  # API locale : refuse les autres sites et le DNS rebinding (voir securite.py)
@@ -86,6 +86,18 @@ async def health() -> dict[str, str]:
     return {"status": "ok", "app": APP_ID, "name": APP_NAME, "version": VERSION}
 
 
+def _fichier_notes(entree: AppEntry | None) -> Path | None:
+    """CHANGELOG de l'app (de Studio Dock si None) : à côté de ses versions sur le partage, ou importé avec le
+    catalogue en ligne (notes/<id>.md)."""
+    if source.origine == "online":
+        return home_dir() / DOSSIER_EN_LIGNE / notes.DOSSIER / f"{entree.id if entree else notes.CLE_DOCK}.md"
+    partage = _partage_lisible()
+    if partage is None:
+        return None
+    dossier = dossier_source(entree, partage) if entree else partage / source.lire().studiodock.source
+    return dossier / notes.FICHIER
+
+
 def _app_ou_404(app_id: str) -> AppEntry:
     entree = source.trouver(app_id)
     if entree is None:
@@ -114,6 +126,7 @@ def _carte(entree: AppEntry, etat: dict[str, Any], vues: set[str]) -> dict[str, 
         "installError": copie.erreur if copie else None,
         "isNew": equipe and not est_installee and entree.id not in vues,
         "waiting": source.origine == "online" and telech.en_attente(entree.id),
+        "hasNotes": equipe and bool(notes.sections(_fichier_notes(entree))),
     }
 
 
@@ -246,7 +259,8 @@ async def lister() -> dict[str, Any]:
         "sharedOk": partage is not None,
         "error": source.erreur,
         "dock": {"update": version_dock, "canUpdate": miseajour.remplacement_possible(),
-                 "waiting": telech.en_attente("studiodock")},
+                 "waiting": telech.en_attente("studiodock"),
+                 "hasNotes": bool(version_dock) and bool(notes.sections(_fichier_notes(None)))},
         "online": _etat_en_ligne(catalogue),
         "canChooseFolder": choisir_dossier is not None,
         "needsInstall": a_installer,
@@ -272,6 +286,29 @@ def _ia_deja_reglee() -> bool:
 async def _apres(entree: AppEntry) -> dict[str, Any]:
     etats = await pilote.etats([entree])
     return await asyncio.to_thread(_carte, entree, etats[entree.id], reglages.deja_vues())
+
+
+@app.get("/api/apps/{app_id}/notes")
+async def nouveautes(app_id: str) -> dict[str, Any]:
+    """Nouveautés de la mise à jour proposée, et versions précédentes, tirées du CHANGELOG de l'app."""
+    entree = _app_ou_404(app_id)
+    sections = await asyncio.to_thread(lambda: notes.sections(_fichier_notes(entree)))
+    est_installee, version_locale = await asyncio.to_thread(installee, entree)
+    disponible = await asyncio.to_thread(_disponible, entree, _partage_lisible())
+    return notes.repartir(sections, version_locale if est_installee else None,
+                          disponible.version if disponible else None)
+
+
+@app.get("/api/dock/notes")
+async def nouveautes_studio_dock() -> dict[str, Any]:
+    """Nouveautés de la version de Studio Dock proposée (dossier partagé ou catalogue en ligne)."""
+    catalogue = source.lire()
+    nouvelle = await asyncio.to_thread(miseajour.version_disponible, catalogue, _partage_lisible(),
+                                     reglages.recoit_les_betas())
+    version = nouvelle.version if nouvelle else (
+        miseajour.version_en_ligne(catalogue) if source.origine == "online" else None)
+    sections = await asyncio.to_thread(lambda: notes.sections(_fichier_notes(None)))
+    return notes.repartir(sections, VERSION, version)
 
 
 @app.post("/api/apps/{app_id}/install")

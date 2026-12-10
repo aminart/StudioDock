@@ -5,7 +5,7 @@ Dock ne s'y connecte pas : il ouvre le bon lien dans le navigateur (où la conne
 surveille le dossier Téléchargements. Ce qui y arrive est vérifié (nom attendu, téléchargement terminé), copié
 dans le dossier d'installation, puis retiré des Téléchargements. Rien n'est jamais lancé depuis Téléchargements.
 
-- studio-dock-catalogue*.zip : catalogue de l'équipe (catalogue.json + icons/), importé dès qu'il apparaît ;
+- studio-dock-catalogue*.zip : catalogue de l'équipe (catalogue.json + icons/ + notes/), importé dès qu'il apparaît ;
 - l'exe (ou l'installateur) d'une app : pris seulement quand on a cliqué sur « Installer » ou « Mettre à jour » ;
 - StudioDock*.exe : pris quand on a demandé la mise à jour de Studio Dock.
 """
@@ -22,9 +22,10 @@ import time
 import zipfile
 from pathlib import Path, PurePosixPath
 
+from app import notes
 from app.catalogue import CATALOGUE_PARTAGE, DOSSIER_EN_LIGNE, AppEntry, Catalogue, _message
 from app.info import home_dir
-from app.recherche import Trouvee, _cle_version, _est_installateur, _est_programme, _nom_sans_extension, est_beta
+from app.recherche import Trouvee, _cle_version, _est_installateur, _est_programme, _nom_sans_extension, dossier_source, est_beta
 
 PREFIXE_CATALOGUE = "studio-dock-catalogue"
 EN_COURS = (".crdownload", ".part", ".partial", ".download", ".tmp", ".opdownload")
@@ -240,9 +241,11 @@ def importer_catalogue(archive: Path) -> Catalogue:
                 (temporaire / CATALOGUE_PARTAGE).write_text(texte, encoding="utf-8")
                 for nom in noms:
                     relatif = PurePosixPath(nom[len(racine):])
-                    if (relatif.parts[:1] != ("icons",) or ".." in relatif.parts or relatif.is_absolute()
-                            or len(relatif.parts) < 2):
-                        continue  # seuls catalogue.json et icons/ sont repris
+                    if ".." in relatif.parts or relatif.is_absolute() or len(relatif.parts) < 2:
+                        continue
+                    note = relatif.parts[0] == notes.DOSSIER and len(relatif.parts) == 2 and relatif.suffix == ".md"
+                    if relatif.parts[0] != "icons" and not note:
+                        continue  # seuls catalogue.json, icons/ et notes/*.md sont repris
                     destination = temporaire.joinpath(*relatif.parts)
                     destination.parent.mkdir(parents=True, exist_ok=True)
                     destination.write_bytes(z.read(nom))
@@ -289,7 +292,8 @@ def preparer(dossier: Path) -> dict:
                      "version": trouvee.version if trouvee else app.version,
                      "size": trouvee.chemin.stat().st_size if trouvee else None,
                      "_chemin": str(trouvee.chemin) if trouvee else None,
-                     "link": app.link or "", "icon": icone})
+                     "link": app.link or "", "icon": icone,
+                     "notes": (dossier_source(app, dossier) / notes.FICHIER).is_file()})
     modeles_trouves: dict[str, dict | None] = {}
     for cle in ("transcription", "intervenants"):
         modeles_trouves[cle] = None
@@ -312,7 +316,8 @@ def preparer(dossier: Path) -> dict:
                        "version": trouvee.version if trouvee else catalogue.studiodock.version,
                        "size": trouvee.chemin.stat().st_size if trouvee else None,
                        "_chemin": str(trouvee.chemin) if trouvee else None,
-                       "link": catalogue.studiodock.link or ""},
+                       "link": catalogue.studiodock.link or "",
+                       "notes": (dock / notes.FICHIER).is_file()},
         "transcription": modeles_trouves["transcription"],
         "intervenants": modeles_trouves["intervenants"],
         "link": catalogue.link or "",
@@ -370,5 +375,12 @@ def fabriquer(dossier: Path, liens: dict[str, str], lien_dock: str, lien_catalog
             chemin = dossier / relatif
             if chemin.is_file() and PurePosixPath(relatif).parts[:1] == ("icons",):
                 z.write(chemin, relatif)
+        # Nouveautés : CHANGELOG.md déposé à côté des versions de chaque app et de Studio Dock
+        changelogs = [(dossier_source(a, dossier), a.id) for a in catalogue.apps]
+        changelogs.append((dossier / catalogue.studiodock.source, notes.CLE_DOCK))
+        for sous_dossier, cle in changelogs:
+            chemin = sous_dossier / notes.FICHIER
+            if chemin.is_file() and chemin.stat().st_size <= notes.TAILLE_MAX:
+                z.write(chemin, f"{notes.DOSSIER}/{cle}.md")
     temporaire.replace(archive)
     return archive

@@ -1,6 +1,7 @@
 import React from 'react';
 import { api, iaApi } from './api';
 import { InstallFolderForm } from './install';
+import { AppNotesSection } from './notes';
 import type { DockApp, DockState, Settings } from './types';
 import {
   Actions, AppActions, AppIcon, AppNotice, IconAlert, IconBack, IconChevron, IconDownload, IconExternal, IconFolder, IconRefresh, IconSpinner,
@@ -384,6 +385,7 @@ export const AppPage: React.FC<{ app: DockApp; actions: Actions; pending: boolea
 
       <div className="flex flex-wrap items-start gap-7">
         <div className="flex min-w-0 flex-[999_1_560px] flex-col gap-7">
+          {app.update && <AppNotesSection app={app} />}
           {(app.description || app.points.length > 0) && (
             <section className="flex flex-col gap-3">
               <h2 className="m-0 text-[21px] font-bold text-ink">À quoi sert {app.name}</h2>
@@ -416,6 +418,7 @@ export const AppPage: React.FC<{ app: DockApp; actions: Actions; pending: boolea
               </ol>
             </section>
           )}
+          {!app.update && <AppNotesSection app={app} />}
         </div>
 
         <aside className="flex min-w-0 flex-[1_1_300px] flex-col gap-4">

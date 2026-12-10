@@ -40,6 +40,23 @@ export interface DockApp {
   /** Catalogue en ligne : lien du dossier en ligne de l'app, téléchargement demandé et attendu. */
   link: string | null;
   waiting: boolean;
+  /** CHANGELOG de l'app trouvé à côté de ses versions : « Voir les nouveautés ». */
+  hasNotes: boolean;
+}
+
+/** Une version du CHANGELOG d'une app : ses groupes (Ajouté, Corrigé…) et leurs lignes. */
+export interface ReleaseNotes {
+  version: string;
+  date: string | null;
+  groups: { title: string | null; items: string[] }[];
+}
+
+/** Nouveautés de la mise à jour (après la version installée) et versions précédentes. */
+export interface AppNotes {
+  installed: string | null;
+  available: string | null;
+  news: ReleaseNotes[];
+  previous: ReleaseNotes[];
 }
 
 export interface OnlineState {
@@ -64,7 +81,7 @@ export interface DockState {
   sharedFolder: string | null;
   sharedOk: boolean;
   error: string | null;
-  dock: { update: string | null; canUpdate: boolean; waiting: boolean };
+  dock: { update: string | null; canUpdate: boolean; waiting: boolean; hasNotes: boolean };
   online: OnlineState;
   canChooseFolder: boolean;
   /** Exe Windows lancé hors de son dossier d'installation : l'écran d'installation s'affiche. */
@@ -102,12 +119,14 @@ export interface PrepareApp {
   version: string | null;
   link: string;
   icon: boolean;
+  /** CHANGELOG.md trouvé à côté des versions : ses nouveautés partent dans le zip. */
+  notes: boolean;
 }
 
 export interface PrepareState {
   folder: string;
   apps: PrepareApp[];
-  studiodock: { source: string; found: string | null; version: string | null; link: string };
+  studiodock: { source: string; found: string | null; version: string | null; link: string; notes: boolean };
   /** Modèle de transcription de l'équipe, s'il est déclaré dans le catalogue. */
   transcription: { name: string; source: string; found: string | null; version: string | null; link: string } | null;
   /** Modèle d'identification des intervenants de l'équipe, s'il est déclaré dans le catalogue. */
