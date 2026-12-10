@@ -4,6 +4,12 @@ Format : [Keep a Changelog](https://keepachangelog.com/fr/1.1.0/) ; numéros : [
 
 ## [Non publié]
 
+### Ajouté
+
+- Réagencer « Mes applications » : glisser une carte pour la déplacer, ou passer par son menu ⋮ (« Déplacer en
+  premier », « vers la gauche »…). L'ordre est retenu sur ce poste (réglages du poste), un message permet d'annuler, et
+  « Rétablir l'ordre d'origine » revient à l'ordre du catalogue. Une app ajoutée ensuite se place à la fin.
+
 ## [0.9.0] — 2026-12-03
 
 ### Ajouté

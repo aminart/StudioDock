@@ -73,6 +73,8 @@ export interface DockState {
   welcome: boolean;
   /** Ce poste tient le catalogue de l'équipe : l'onglet « Préparer pour l'équipe » s'affiche. */
   catalogueAdmin: boolean;
+  /** Ordre des cartes de « Mes applications » choisi sur ce poste ; vide : ordre du catalogue. */
+  order: string[];
   apps: DockApp[];
 }
 
