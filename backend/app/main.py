@@ -6,12 +6,12 @@ import os
 import sys
 import time
 from pathlib import Path
-from typing import Any, Callable
+from typing import Annotated, Any, Callable
 
 from fastapi import FastAPI, HTTPException
 from fastapi.responses import FileResponse, JSONResponse
 from fastapi.staticfiles import StaticFiles
-from pydantic import BaseModel
+from pydantic import BaseModel, Field
 
 from app import ia, installation, securite, journal, miseajour, modeles, notes, reglages, routes_edition, routes_ia, telechargements, winapi
 from app.catalogue import DOSSIER_EN_LIGNE, AppEntry, Catalogue, Source, fichier_icone, partage_accessible
@@ -265,6 +265,7 @@ async def lister() -> dict[str, Any]:
         "canChooseFolder": choisir_dossier is not None,
         "needsInstall": a_installer,
         "catalogueAdmin": reglages.gere_le_catalogue(),
+        "order": reglages.ordre(),
         # Première connexion : tutoriel d'accueil, tant qu'il n'a pas été vu ni aucune app installée par la personne.
         # Les apps imposées à l'équipe (mode « auto ») ne comptent pas : Studio Dock les installe d'office dès qu'il
         # voit le dossier partagé, avant même le premier affichage
@@ -509,6 +510,16 @@ class Vues(BaseModel):
 async def vues(corps: Vues):
     reglages.marquer_vues(corps.ids)
     return {"ok": True}
+
+
+class Ordre(BaseModel):
+    ids: list[Annotated[str, Field(max_length=200)]] = Field(max_length=500)
+
+
+@app.put("/api/order")
+async def ranger_les_apps(corps: Ordre):
+    """Ordre des cartes de « Mes applications » sur ce poste ; une liste vide rétablit l'ordre du catalogue."""
+    return {"order": reglages.ranger(corps.ids)}
 
 
 class Reglages(BaseModel):

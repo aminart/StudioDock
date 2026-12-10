@@ -34,6 +34,7 @@ export const api = {
   dockNotes: () => call<AppNotes>('GET', '/api/dock/notes'),
   install: (id: string, stable = false) => call<DockApp>('POST', `/api/apps/${id}/install${stable ? '?stable=true' : ''}`),
   uninstall: (id: string) => call<DockApp>('POST', `/api/apps/${id}/uninstall`),
+  saveOrder: (ids: string[]) => call<{ order: string[] }>('PUT', '/api/order', { ids }),
   seen: (ids: string[]) => call<{ ok: boolean }>('POST', '/api/seen', { ids }),
   settings: () => call<Settings>('GET', '/api/settings'),
   saveSettings: (shared_folder: string) => call<Settings>('PUT', '/api/settings', { shared_folder }),

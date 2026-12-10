@@ -106,3 +106,16 @@ def deja_vues() -> set[str]:
 def marquer_vues(ids: list[str]) -> None:
     vues = deja_vues() | set(ids)
     modifier(seen=sorted(vues))
+
+
+def ordre() -> list[str]:
+    """Ordre des cartes de « Mes applications » choisi sur ce poste (glisser-déposer) ; vide : ordre du catalogue."""
+    valeur = lire().get("order")
+    return [i for i in valeur if isinstance(i, str)] if isinstance(valeur, list) else []
+
+
+def ranger(ids: list[str]) -> list[str]:
+    """Retient l'ordre des cartes (sans doublon) ; une liste vide revient à l'ordre du catalogue."""
+    propre = list(dict.fromkeys(ids))
+    modifier(order=propre or None)
+    return propre

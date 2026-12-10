@@ -18,7 +18,10 @@ export const isMine = (app: DockApp, team: boolean) => !team || app.installed ||
 
 /* ---------- Menu « ⋯ » d'une carte ---------- */
 
-const CardMenu: React.FC<{ app: DockApp; actions: Actions }> = ({ app, actions }) => {
+/** Déplacements possibles d'une carte dans « Mes applications » (absents : pas de voisin de ce côté). */
+type Moves = { first?: () => void; left?: () => void; right?: () => void; last?: () => void };
+
+const CardMenu: React.FC<{ app: DockApp; actions: Actions; moves?: Moves }> = ({ app, actions, moves }) => {
   const team = React.useContext(TeamContext);
   const [open, setOpen] = React.useState(false);
   const ref = React.useRef<HTMLDivElement>(null);
@@ -60,6 +63,12 @@ const CardMenu: React.FC<{ app: DockApp; actions: Actions }> = ({ app, actions }
       {open && (
         <div ref={menu} role="menu" aria-label={`Actions pour ${app.name}`} onKeyDown={onKey} className="absolute right-0 top-10 z-10 flex min-w-[250px] flex-col rounded-md border border-line-strong bg-surface p-1.5 shadow-lg">
           <a role="menuitem" tabIndex={-1} href={`#/app/${app.id}`} className={`${item} no-underline`}>Fiche et prise en main</a>
+          {moves && ([
+            ['Déplacer en premier', moves.first], ['Déplacer vers la gauche', moves.left],
+            ['Déplacer vers la droite', moves.right], ['Déplacer en dernier', moves.last],
+          ] as const).map(([label, move]) => move && (
+            <button key={label} type="button" role="menuitem" tabIndex={-1} className={item} onClick={() => { close(); move(); }}>{label}</button>
+          ))}
           {app.folder && (app.location || !team) && (
             <button type="button" role="menuitem" tabIndex={-1} className={item} onClick={() => { close(); actions.folder(app); }}>
               Afficher le dossier de l'app
@@ -86,21 +95,42 @@ const CardMenu: React.FC<{ app: DockApp; actions: Actions }> = ({ app, actions }
 
 /* ---------- Accueil ---------- */
 
-const AppCard: React.FC<{ app: DockApp; actions: Actions; pending: boolean }> = ({ app, actions, pending }) => {
+/** Glisser-déposer d'une carte : où elle en est, et les gestes du navigateur. */
+type Drag = {
+  dragging: boolean;
+  over: boolean;
+  start: (e: React.DragEvent) => void;
+  enter: (e: React.DragEvent) => void;
+  drop: (e: React.DragEvent) => void;
+  end: () => void;
+};
+
+const IconGrip: React.FC = () => (
+  <svg width="20" height="20" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true">
+    <circle cx="6" cy="9" r="1.6" /><circle cx="12" cy="9" r="1.6" /><circle cx="18" cy="9" r="1.6" />
+    <circle cx="6" cy="15" r="1.6" /><circle cx="12" cy="15" r="1.6" /><circle cx="18" cy="15" r="1.6" />
+  </svg>
+);
+
+const AppCard: React.FC<{ app: DockApp; actions: Actions; pending: boolean; drag?: Drag; moves?: Moves }> = ({ app, actions, pending, drag, moves }) => {
   const on = app.state === 'on';
   return (
-    <article data-tour="carte" className={`flex min-h-[268px] flex-col gap-4 rounded-lg p-[22px] ${on
+    <article data-tour="carte" draggable={!!drag} onDragStart={drag?.start} onDragEnter={drag?.enter} onDragOver={drag?.enter}
+      onDrop={drag?.drop} onDragEnd={drag?.end}
+      className={`group flex min-h-[268px] flex-col gap-4 rounded-lg p-[22px] transition-[opacity,transform] ${on
       ? 'border-[1.5px] border-accent bg-gradient-to-b from-accent-softer to-surface'
-      : 'border border-line bg-surface hover:border-line-strong'}`}>
+      : 'border border-line bg-surface hover:border-line-strong'}${drag ? ' cursor-grab' : ''}${drag?.dragging ? ' cursor-grabbing opacity-40' : ''}${
+      drag?.over ? ' scale-[1.02] outline-dashed outline-2 outline-offset-4 outline-accent' : ''}`}>
       <div className="flex items-start justify-between">
-        <a href={`#/app/${app.id}`} data-tour="fiche" aria-label={`Fiche de ${app.name}`} className="rounded-[13px] shadow-[0_6px_14px_-6px_rgba(27,29,42,0.35)]">
+        <a href={`#/app/${app.id}`} draggable={false} data-tour="fiche" aria-label={`Fiche de ${app.name}`} className="rounded-[13px] shadow-[0_6px_14px_-6px_rgba(27,29,42,0.35)]">
           <AppIcon app={app} size={56} />
         </a>
-        <CardMenu app={app} actions={actions} />
+        {drag && <span className="mt-1 text-ink-subtle opacity-0 transition-opacity group-hover:opacity-100" title="Glisser pour déplacer"><IconGrip /></span>}
+        <CardMenu app={app} actions={actions} moves={moves} />
       </div>
       <div className="flex flex-grow flex-col gap-1.5">
         <h2 className="clamp-1 m-0 text-[19px] font-bold leading-snug text-ink">
-          <a href={`#/app/${app.id}`} className="text-inherit no-underline hover:underline">{app.name}</a>
+          <a href={`#/app/${app.id}`} draggable={false} className="text-inherit no-underline hover:underline">{app.name}</a>
         </h2>
         {app.tagline && <p className="clamp-2 m-0 text-sm leading-[1.45] text-ink-muted">{app.tagline}</p>}
       </div>
@@ -272,9 +302,98 @@ const OnlineBar: React.FC<{ state: DockState; catalogue: CatalogueActions }> = (
   );
 };
 
+/** Range les apps selon l'ordre choisi sur ce poste ; celles qu'il ne cite pas suivent, dans l'ordre du catalogue. */
+export const sortByOrder = (apps: DockApp[], order: string[]) => {
+  const rank = new Map(order.map((id, i) => [id, i]));
+  return apps.map((a, i) => ({ a, i, r: rank.get(a.id) ?? order.length + i })).sort((x, y) => x.r - y.r || x.i - y.i).map((x) => x.a);
+};
+
+/** Ordre des cartes : glisser-déposer, menu « Déplacer », Annuler et retour à l'ordre d'origine, retenus sur ce poste. */
+const useOrder = (saved: string[], mine: DockApp[]) => {
+  // Ordre affiché tout de suite, le temps que l'enregistrement revienne dans l'état (relu toutes les 2 secondes)
+  const [local, setLocal] = React.useState<string[] | null>(null);
+  const [done, setDone] = React.useState<{ previous: string[] } | null>(null);
+  const [failed, setFailed] = React.useState(false);
+  const [dragId, setDragId] = React.useState<string | null>(null);
+  const [overId, setOverId] = React.useState<string | null>(null);
+  const saving = React.useRef(0);
+  const savedKey = saved.join('\n');
+  React.useEffect(() => { if (!saving.current) setLocal(null); }, [savedKey]);
+  React.useEffect(() => {
+    if (!done) return;
+    const timer = window.setTimeout(() => setDone(null), 6000);
+    return () => window.clearTimeout(timer);
+  }, [done]);
+
+  const order = local ?? saved;
+  const sorted = sortByOrder(mine, order);
+  const ids = sorted.map((a) => a.id);
+
+  const save = async (next: string[], undoable = true) => {
+    const previous = order;
+    setLocal(next);
+    setFailed(false);
+    setDone(undoable ? { previous } : null);
+    saving.current += 1;
+    try {
+      await api.saveOrder(next);
+    } catch {
+      setLocal(null);
+      setDone(null);
+      setFailed(true);
+    } finally {
+      saving.current -= 1;
+    }
+  };
+  /** Place l'app à cet index parmi les cartes ; les apps absentes de l'écran (retirées) gardent leur place à la suite. */
+  const moveTo = (id: string, index: number) => {
+    const visible = ids.filter((x) => x !== id);
+    visible.splice(Math.max(0, Math.min(index, visible.length)), 0, id);
+    if (visible.join() === ids.join()) return;
+    save([...visible, ...order.filter((x) => !ids.includes(x))]);
+  };
+  const draggable = sorted.length > 1;
+  const dragFor = (id: string): Drag | undefined => draggable ? {
+    dragging: dragId === id,
+    over: overId === id && dragId !== null && dragId !== id,
+    start: (e) => {
+      e.dataTransfer.effectAllowed = 'move';
+      e.dataTransfer.setData('text/plain', id);
+      setDragId(id);
+    },
+    enter: (e) => {
+      if (dragId === null) return;  // autre chose qu'une carte (fichier, texte) : pas de dépôt
+      e.preventDefault();
+      e.dataTransfer.dropEffect = 'move';
+      if (overId !== id) setOverId(id);
+    },
+    drop: (e) => {
+      e.preventDefault();
+      if (dragId && dragId !== id) moveTo(dragId, ids.indexOf(id));
+      setDragId(null);
+      setOverId(null);
+    },
+    end: () => { setDragId(null); setOverId(null); },
+  } : undefined;
+  const movesFor = (id: string): Moves | undefined => {
+    if (!draggable) return undefined;
+    const i = ids.indexOf(id);
+    const last = ids.length - 1;
+    return i > 0 ? { first: () => moveTo(id, 0), left: () => moveTo(id, i - 1), ...(i < last ? { right: () => moveTo(id, i + 1), last: () => moveTo(id, last) } : {}) }
+      : { right: () => moveTo(id, i + 1), last: () => moveTo(id, last) };
+  };
+  return {
+    sorted, dragFor, movesFor, draggable, done, failed,
+    custom: order.length > 0,
+    reset: () => save([]),
+    undo: () => done && save(done.previous, false),
+  };
+};
+
 export const Home: React.FC<{ state: DockState; actions: Actions; pending: Set<string>; catalogue: CatalogueActions }> = ({ state, actions, pending, catalogue }) => {
   const team = state.source !== 'local';
-  const mine = state.apps.filter((a) => isMine(a, team));
+  const ordering = useOrder(state.order ?? [], state.apps.filter((a) => isMine(a, team)));
+  const mine = ordering.sorted;
   const others = state.apps.filter((a) => !isMine(a, team));
   // Pas encore de version publiée : rien à faire, regroupées sur une ligne « Bientôt »
   const soon = others.filter((a) => !a.availableVersion && a.progress === null && !a.waiting);
@@ -282,10 +401,28 @@ export const Home: React.FC<{ state: DockState; actions: Actions; pending: Set<s
   return (
     <div className="flex flex-col gap-8">
       <div className="flex flex-col gap-3">
-        <div className="flex flex-col gap-2">
-          <h1 className="m-0 text-[32px] font-bold leading-tight text-ink">Mes applications</h1>
-          <p className="m-0 max-w-[680px] text-[15px] text-ink-muted">Vos outils de design, lancés et mis à jour depuis un seul endroit.</p>
+        <div className="flex flex-wrap items-end justify-between gap-4">
+          <div className="flex flex-col gap-2">
+            <h1 className="m-0 text-[32px] font-bold leading-tight text-ink">Mes applications</h1>
+            <p className="m-0 max-w-[680px] text-[15px] text-ink-muted">Vos outils de design, lancés et mis à jour depuis un seul endroit.</p>
+            {ordering.draggable && (
+              <p className="m-0 flex items-center gap-1.5 text-[13px] text-ink-subtle">
+                <IconGrip />Glissez une carte pour la déplacer, ou passez par son menu ⋮.
+              </p>
+            )}
+          </div>
+          {ordering.custom && (
+            <button type="button" onClick={ordering.reset}
+              className="flex h-10 items-center rounded border border-line-strong bg-surface px-3.5 text-sm font-medium text-ink-body hover:bg-surface-3">
+              Rétablir l'ordre d'origine
+            </button>
+          )}
         </div>
+        {ordering.failed && (
+          <p role="alert" className="m-0 flex items-start gap-2 rounded-md border border-warning-line bg-warning-soft px-4 py-3 text-sm text-warning-text">
+            <IconAlert className="mt-0.5 shrink-0" />L'ordre n'a pas pu être enregistré sur ce poste : réessayez.
+          </p>
+        )}
         <Summary apps={mine} />
       </div>
       <OnlineBar state={state} catalogue={catalogue} />
@@ -296,7 +433,10 @@ export const Home: React.FC<{ state: DockState; actions: Actions; pending: Set<s
         </div>
       ) : (
         <div className="grid gap-5" style={grid}>
-          {mine.map((app) => <AppCard key={app.id} app={app} actions={actions} pending={pending.has(app.id)} />)}
+          {mine.map((app) => (
+            <AppCard key={app.id} app={app} actions={actions} pending={pending.has(app.id)}
+              drag={ordering.dragFor(app.id)} moves={ordering.movesFor(app.id)} />
+          ))}
         </div>
       )}
       {available.length > 0 && (
@@ -315,6 +455,13 @@ export const Home: React.FC<{ state: DockState; actions: Actions; pending: Set<s
         </section>
       )}
       {available.length === 0 && soon.length > 0 && <Soon apps={soon} />}
+      {ordering.done && (
+        <div role="status" className="fixed bottom-6 left-1/2 z-10 flex -translate-x-1/2 items-center gap-4 rounded-md bg-ink py-2 pl-4 pr-2 text-sm text-surface shadow-lg">
+          Ordre enregistré sur ce poste.
+          <button type="button" onClick={ordering.undo}
+            className="h-9 rounded border-0 bg-transparent px-3 font-medium text-surface underline hover:opacity-80">Annuler</button>
+        </div>
+      )}
     </div>
   );
 };
