@@ -4,6 +4,8 @@ Format : [Keep a Changelog](https://keepachangelog.com/fr/1.1.0/) ; numéros : [
 
 ## [Non publié]
 
+## [0.10.0] — 2026-12-11
+
 ### Ajouté
 
 - Réagencer « Mes applications » : glisser une carte pour la déplacer, ou passer par son menu ⋮ (« Déplacer en
