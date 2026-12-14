@@ -1,6 +1,7 @@
 # Studio Dock
 
-Fenêtre Windows et Mac qui lance les applications UX installées sur le poste (SpecGen, AuditErgo, DocAnalyser, Mapline…),
+Fenêtre Windows et Mac qui lance les applications UX installées sur le poste (SpecGen, AuditErgo, DocAnalyser, ConvertHub,
+Mapline…),
 affiche leur état et les arrête quand on la ferme. Aucune app n'est écrite dans son code : la liste, les textes,
 les icônes et les tutoriels viennent du fichier `apps.json`.
 
@@ -18,6 +19,7 @@ les **copie sur le poste** de chacun : les apps ne sont jamais lancées depuis l
   Audit\         AuditErgo-1.1.0.exe
   DocAnalyser\   DocAnalyser-2.0.0.exe
   Mapline\       Mapline_1.3.1_x64-setup.exe
+  ConvertHub\    ConvertHub-0.4.0.exe
 ```
 
 - **Publier une version** : déposer le nouvel exe dans le sous-dossier de l'app (les anciennes versions peuvent rester ;
@@ -132,6 +134,7 @@ Studio Dock\
     specgen\SpecGenerator-1.1.0.exe
     audit-ergo\AuditErgo-1.1.0.exe
     docanalyser\DocAnalyser-2.0.0.exe
+    converthub\ConvertHub-0.4.0.exe
   icons\                       (facultatif) icônes personnalisées
 ```
 
@@ -163,7 +166,7 @@ Les apps web y attendent leur version Mac (`apps/specgen/SpecGenerator-1.1.0`, s
 
 ## Ce que fait Studio Dock
 
-| | App web (SpecGen, AuditErgo, DocAnalyser) | App de bureau (Mapline) |
+| | App web (SpecGen, AuditErgo, DocAnalyser, ConvertHub) | App de bureau (Mapline) |
 |---|---|---|
 | Lancer | `<exe> --port N --no-browser`, prête quand `GET /health` répond | Lance l'exe |
 | Une fois lancée | **Ouvrir** (navigateur) et **Arrêter** | **Afficher** (fenêtre au premier plan) |
@@ -207,7 +210,7 @@ version valide reste affichée, avec l'erreur.
 | `id` | Identifiant ; pour une app web, celui que renvoie son `/health` (`specgen`, `audit-ergo`, `docanalyser`). Nom du dossier `apps\<id>\`. |
 | `kind` | `web` (contrat commun), `native` (app de bureau) ou `external` (app web d'un tiers : un exe qui s'ouvre sur localhost sans le contrat commun). |
 | `address` | *(external, facultatif)* Adresse fixe de l'app, par exemple `http://localhost:5000`. Vide : Studio Dock trouve le port qu'écoute son processus au lancement. |
-| `port` | App web : son port réservé (8010 SpecGen, 8501 AuditErgo, 8020 DocAnalyser). |
+| `port` | App web : son port réservé (8010 SpecGen, 8501 AuditErgo, 8020 DocAnalyser, 8150 ConvertHub). |
 | `exe` | Nom de l'exe sans `.exe` ni version (`SpecGenerator`). |
 | `path` | *(facultatif)* Emplacement imposé, fichier ou dossier, relatif au dossier de Studio Dock. |
 | `install_name` | *(native, facultatif)* Nom dans « Applications installées », si différent de `name`. |

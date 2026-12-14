@@ -140,7 +140,8 @@ def creer(dossier: Path) -> dict[str, Any]:
             raise ErreurEdition("Ce dossier contient déjà un catalogue.json.")
         dossier.mkdir(parents=True, exist_ok=True)
         modele = json.loads((resources_dir() / "resources" / "apps.default.json").read_text(encoding="utf-8"))
-        sources = {"specgen": "SpecGen", "audit-ergo": "AuditErgo", "docanalyser": "DocAnalyser", "mapline": "Mapline"}
+        sources = {"specgen": "SpecGen", "audit-ergo": "AuditErgo", "docanalyser": "DocAnalyser", "mapline": "Mapline",
+                   "converthub": "ConvertHub"}
         apps = []
         for app in modele.get("apps", []):
             app = {k: v for k, v in app.items() if k != "path"}

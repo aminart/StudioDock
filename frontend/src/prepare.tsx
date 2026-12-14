@@ -160,7 +160,7 @@ export const PreparePage: React.FC<{ canChoose: boolean }> = ({ canChoose }) => 
         <section className="flex flex-col gap-3 rounded-lg border border-dashed border-line-strong bg-surface p-6">
           <h2 className="m-0 text-[19px] font-bold text-ink">Pas encore de catalogue dans ce dossier</h2>
           <p className="m-0 text-sm text-ink-muted">
-            Studio Dock le crée avec les apps de la suite (SpecGen, AuditErgo, DocAnalyser, Mapline), leur fiche et leur icône,
+            Studio Dock le crée avec les apps de la suite (SpecGen, AuditErgo, DocAnalyser, Mapline, ConvertHub), leur fiche et leur icône,
             et un sous-dossier par app où déposer ses versions. Vous les modifiez ensuite ici.
           </p>
           <button type="button" onClick={create} disabled={busy}

@@ -29,7 +29,7 @@ def test_serveur_seul_repond_sur_health(maison):
         else:
             raise AssertionError("Studio Dock ne répond pas")
         with urllib.request.urlopen(f"http://127.0.0.1:{port}/api/apps", timeout=5) as r:
-            assert len(json.loads(r.read())["apps"]) == 4
+            assert len(json.loads(r.read())["apps"]) == 5
         assert (maison / "apps.json").is_file()
     finally:
         process.terminate()
