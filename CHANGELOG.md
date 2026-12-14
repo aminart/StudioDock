@@ -4,6 +4,12 @@ Format : [Keep a Changelog](https://keepachangelog.com/fr/1.1.0/) ; numéros : [
 
 ## [Non publié]
 
+### Ajouté
+
+- ConvertHub rejoint les apps de la suite : sa fiche, son icône (rose) et son port réservé (8150) sont dans la liste
+  par défaut, et « Préparer pour l'équipe » crée son sous-dossier `ConvertHub` avec les autres. App web sans IA : elle
+  met les documents au format qu'attendent SpecGen, DocAnalyser et Mapline, sans connexion.
+
 ## [0.10.0] — 2026-12-11
 
 ### Ajouté

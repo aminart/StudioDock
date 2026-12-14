@@ -112,7 +112,7 @@ export const Welcome: React.FC<{ state: DockState; onDone: (next?: string) => vo
               </div>
             </div>
             <ul className="m-0 flex list-none flex-col gap-4 p-0">
-              <Point n="1" title="Installez les outils de l'équipe">SpecGen, AuditErgo, DocAnalyser, Mapline… en un clic, sans chercher les fichiers.</Point>
+              <Point n="1" title="Installez les outils de l'équipe">SpecGen, AuditErgo, DocAnalyser, Mapline, ConvertHub… en un clic, sans chercher les fichiers.</Point>
               <Point n="2" title="Lancez-les depuis ici">Chaque outil s'ouvre dans votre navigateur ou dans sa fenêtre.</Point>
               <Point n="3" title="Recevez les nouvelles versions">Quand l'équipe publie une mise à jour, vous la recevez ici.</Point>
             </ul>

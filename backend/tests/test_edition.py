@@ -10,7 +10,7 @@ def test_creer_puis_editer(client, tmp_path):
     assert vide["exists"] is False
 
     cree = client.post("/api/admin/catalogue/create", json={"folder": str(dossier)}).json()
-    assert [a["id"] for a in cree["apps"]] == ["specgen", "audit-ergo", "docanalyser", "mapline"]
+    assert [a["id"] for a in cree["apps"]] == ["specgen", "audit-ergo", "docanalyser", "mapline", "converthub"]
     assert all(a["iconFound"] and a["sourceFound"] for a in cree["apps"])
     assert (dossier / "StudioDock").is_dir()
     # Le catalogue créé est lu tel quel par « Préparer » (catalogue en ligne)
@@ -59,7 +59,7 @@ def test_creer_puis_editer(client, tmp_path):
 
     # Ordre et suppression
     r = client.post("/api/admin/catalogue/apps/move", json={"folder": str(dossier), "id": "trace-line", "direction": -1})
-    assert [a["id"] for a in r.json()["apps"]][-2:] == ["trace-line", "mapline"]
+    assert [a["id"] for a in r.json()["apps"]][-2:] == ["trace-line", "converthub"]
     r = client.post("/api/admin/catalogue/apps/delete", json={"folder": str(dossier), "id": "trace-line"})
     assert "trace-line" not in [a["id"] for a in r.json()["apps"]]
 
